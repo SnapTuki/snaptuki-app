@@ -2,6 +2,7 @@
 
 import { ICareTaskRepository } from "../../application/interfaces/ICareTaskRepository";
 import { CareTask } from "../../domain/entities/CareTask";
+import { CareTaskStatuses } from "../../domain/types/CareTaskStatus";
 import { PrismaClient } from "../../../../generated/prisma";
 import { CareTaskMapper, CareTaskPersistenceSnapshot } from "../mappers/CareTaskMapper";
 import {CareTaskDetailsDTO, CareTaskPriorityDto, CareTaskStatusDto} from "../../application/dtos/CareTaskDetailsDto";
@@ -103,19 +104,18 @@ export class PrismaCareTaskRepository implements ICareTaskRepository {
     }));
   }
 
-  async findTasksEligibleForOverdue(currentTime: Date): Promise<CareTask[]> {
-    const records = await this.prisma.careTask.findMany({
+  async markOverdueCareTasks(currentTime: Date): Promise<number> {
+    const { count } = await this.prisma.careTask.updateMany({
       where: {
-        dueAt:{
-          lt: currentTime
-        },
+        dueAt: { lt: currentTime },
+        completedAt: null,
         status: {
-          in: ["PLANNED", "ASSIGNED", "NEED_ASSISTANCE"]
-        }
+          in: [CareTaskStatuses.PLANNED, CareTaskStatuses.ASSIGNED, CareTaskStatuses.NEED_ASSISTANCE],
+        },
       },
-    })
-
-    return records.map(CareTaskMapper.toDomain);
+      data: { status: CareTaskStatuses.OVERDUE },
+    });
+    return count;
   }
 
   async findTasksEligibleForMissed(): Promise<CareTask[]> {

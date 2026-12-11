@@ -12,13 +12,12 @@ export const initializeTaskScheduler = () => {
 
     const TIME_ZONE = "Europe/Helsinki";
 
-    const overdueTasksJob = new CronJob(
+    return new CronJob(
         "* * * * *",
         async () => {
             try {
-                console.log("Checking for overdue CareTasks");
-
-                await findAndMarkOverdueCareTasks.execute(new Date());
+                const count = await findAndMarkOverdueCareTasks.execute();
+                if (count > 0) console.log(`Marked ${count} care tasks overdue`);
 
             } catch (error) {
                 console.error(

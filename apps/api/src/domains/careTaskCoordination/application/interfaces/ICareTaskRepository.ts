@@ -8,7 +8,7 @@ export interface ICareTaskRepository {
 
   findTodayCareTasks(params: { date: Date; }): Promise<CareTaskListItemDto[]>;
 
-  findTasksEligibleForOverdue(currentTime: Date,): Promise<CareTask[]>;
+  markOverdueCareTasks(currentTime: Date): Promise<number>;
 
   findTasksEligibleForMissed(currentTime: Date,): Promise<CareTask[]>;
 

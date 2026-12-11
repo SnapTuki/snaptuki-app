@@ -5,15 +5,7 @@ export class FindAndMarkOverdueCareTasks {
     private readonly careTaskRepository: ICareTaskRepository,
   ) {}
 
-  async execute(currentTime: Date = new Date()): Promise<void> {
-    const careTasks =
-      await this.careTaskRepository.findTasksEligibleForOverdue(
-        currentTime,
-      );
-
-    for (const careTask of careTasks) {
-      careTask.markAsOverdue(currentTime);
-      await this.careTaskRepository.save(careTask);
-    }
+  execute(currentTime: Date = new Date()): Promise<number> {
+    return this.careTaskRepository.markOverdueCareTasks(currentTime);
   }
 }
