@@ -1,12 +1,12 @@
 // src/domains/residentManagement/domain/entities/Resident.ts
-import { Email } from "../valueObjects/Email";
-import { PhoneNumber } from "../valueObjects/PhoneNumber";
+
+
 import { MedicalRecordNumber } from "../valueObjects/MedicalRecordNumber";
 import { Allergy } from "./Allergy";
 import { Medication } from "./Medication";
 import { EmergencyContact } from "./EmergencyContact";
-import { TaskAssignment } from "./TaskAssignment"; 
-import { Task } from "./Task";
+
+
 import { SSN } from "../valueObjects/SSN";
 
 export enum Gender {
@@ -64,6 +64,20 @@ export interface ResidentProps {
 
 export class Resident {
   private props: ResidentProps;
+  private allergies: Allergy[] = [];
+  private medications: Medication[] = [];
+  private contacts: EmergencyContact[] = [];
+
+  public clinicalProfile() {
+    return {
+      allergies: this.allergies.map(entry => entry.snapshot()),
+      medications: this.medications.map(entry => entry.snapshot()),
+      contacts: this.contacts.map(entry => entry.snapshot()),
+    };
+  }
+
+  public addAllergy(entry: Allergy) { this.allergies.push(entry); }
+  public addMedication(entry: Medication) { this.medications.push(entry); }
 
   private constructor(props: ResidentProps) {
     this.props = { ...props };
@@ -73,18 +87,14 @@ export class Resident {
    * --- DOMAIN FACTORY: For admitting a BRAND NEW resident ---
    */
   public static createNew(
-    props: Omit<ResidentProps, "status" | "createdAt" | "updatedAt" | "allergies" | "medications" | "emergencyContacts" | "taskAssignments" | "tasks"> & 
-    { 
-      allergies?: Allergy[], 
-      medications?: Medication[], 
-      emergencyContacts?: EmergencyContact[] 
-    }
+    props: Omit<ResidentProps, "status" | "createdAt" | "updatedAt">
   ): Resident {
-    
-    if (!props.residentId || !props.agencyId || !props.mrn || !props.firstName || !props.lastName) {
+
+    if (!props.residentId || !props.agencyId || !props.mrn || !props.firstName.trim() || !props.lastName.trim()) {
       throw new Error("Resident creation failed: Missing identity or agency context.");
     }
 
+    if (!Number.isFinite(+props.birthDate) || props.birthDate > new Date()) throw new Error("Enter a valid birth date in the past.");
     const now = new Date();
 
     return new Resident({
@@ -98,23 +108,27 @@ export class Resident {
   /**
    * --- REHYDRATION FACTORY: For loading from Prisma ---
    */
-  public static restore(snapshot: ResidentState): Resident {
-    return new Resident({
+  public static restore(snapshot: ResidentState, allergies: Allergy[] = [], medications: Medication[] = [], contacts: EmergencyContact[] = []): Resident {
+    const resident = new Resident({
       residentId: snapshot.residentId,
       agencyId: snapshot.agencyId,
       mrn: MedicalRecordNumber.create(snapshot.mrn), // Assuming your VO has a create method
       firstName: snapshot.firstName,
       lastName: snapshot.lastName,
-      ssn: SSN.create(snapshot.ssn),
+      ssn: SSN.restore(snapshot.ssn),
       birthDate: snapshot.birthDate,
       gender: snapshot.gender,
       mobilityLevel: snapshot.mobilityLevel,
       room: snapshot.room,
       status: snapshot.status,
-      
+
       createdAt: snapshot.createdAt,
       updatedAt: snapshot.updatedAt,
     });
+    resident.allergies = allergies;
+    resident.medications = medications;
+    resident.contacts = contacts;
+    return resident;
   }
 
   /**
@@ -134,7 +148,7 @@ export class Resident {
       mobilityLevel: this.props.mobilityLevel,
       room: this.props.room,
       status: this.props.status,
-    
+
       createdAt: this.props.createdAt,
       updatedAt: this.props.updatedAt,
     };
@@ -160,14 +174,16 @@ export class Resident {
     birthDate?: Date;
     gender?: Gender;
   }): void {
-    if (data.firstName) this.props.firstName = data.firstName;
-    if (data.lastName) this.props.lastName = data.lastName;
+    if (data.firstName !== undefined && !data.firstName?.trim()) throw new Error("First name is required.");
+    if (data.lastName !== undefined && !data.lastName?.trim()) throw new Error("Last name is required.");
+    if (data.firstName) this.props.firstName = data.firstName.trim();
+    if (data.lastName) this.props.lastName = data.lastName.trim();
     if (data.birthDate) {
-      if (data.birthDate > new Date()) throw new Error("Birth date cannot be in the future");
+      if (!Number.isFinite(+data.birthDate) || data.birthDate > new Date()) throw new Error("Birth date cannot be in the future");
       this.props.birthDate = data.birthDate;
     }
     if (data.gender) this.props.gender = data.gender;
-    
+
     this.thisTrackUpdate();
   }
 
@@ -175,7 +191,7 @@ export class Resident {
     room?: string;
     mobilityLevel?: MobilityLevel;
   }): void {
-    if (data.room !== undefined) this.props.room = data.room;
+    if (data.room !== undefined) this.props.room = data.room?.trim() || null;
     if (data.mobilityLevel) this.props.mobilityLevel = data.mobilityLevel;
     this.thisTrackUpdate();
   }
@@ -185,6 +201,7 @@ export class Resident {
       throw new Error("Memory Care residents must have at least one emergency contact.");
     }
 
+    this.contacts = contacts;
     this.thisTrackUpdate();
   }
 

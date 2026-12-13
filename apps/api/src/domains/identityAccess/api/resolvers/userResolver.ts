@@ -28,6 +28,7 @@ export class UserResolver {
     @Ctx() ctx: GraphQLContext
   ): Promise<boolean> {
     const { repo, hasher } = ctx.identityAccess;
+    if (!ctx.currentUser || input.userId !== ctx.currentUser.userId) throw new Error('You can only change your own password.');
     const uc = new ChangePassword(repo, hasher);
     await uc.execute({ userId: input.userId, newPassword: input.newPassword });
     return true;

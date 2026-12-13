@@ -1,127 +1,50 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { 
-  InboxIcon, 
-  Users, 
-  HeartPulse, 
-  ClipboardCheck, 
-  Settings, 
-  LogOut,
-  ShieldPlus
-} from 'lucide-react';
+import { LayoutDashboard, ClipboardCheck, HeartPulse, LogOut, Menu, Settings, ShieldPlus, Users, X } from 'lucide-react';
+import { useState } from 'react';
 import { useAuthStore } from '../../lib/store/authStore';
-import { type TypedDocumentNode, gql } from '@apollo/client';
-import type { Query } from '../../lib/graphql/generated';
+import { gql, type TypedDocumentNode } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
-// Define the navigation links
-const NAV_ITEMS = [
-  { path: '/dashboard/tasks', label: 'Task Center', icon: ClipboardCheck, exact: true },
+
+const items = [
+  { path: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { path: '/dashboard/tasks', label: 'Task Center', icon: ClipboardCheck },
   { path: '/dashboard/residents', label: 'Residents', icon: HeartPulse },
   { path: '/dashboard/caregivers', label: 'Caregivers', icon: Users },
   { path: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
-export const GET_STAFF_NAME: TypedDocumentNode<Query> = gql`
+const GET_STAFF_NAME: TypedDocumentNode<{ caregiverById: { firstName: string; lastName: string; role: string } | null }, { id: string }> = gql`
   query GetStaffName($id: String!) {
-    caregiverById(id: $id) {
-      firstName
-      lastName
-      role
-    }
+    caregiverById(id: $id) { firstName lastName role }
   }
 `;
 
-
 export function Sidebar() {
   const navigate = useNavigate();
-  // Pull user data and logout function from our Zustand store
   const { user, logout } = useAuthStore();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
-   // 2. Execute the GQL Query
-  const { data} = useQuery(GET_STAFF_NAME, {
-      variables: { id: user?.userId || '' },
-      skip: !user?.userId, // Prevent fetching if user isn't loaded yet
-      fetchPolicy: 'cache-and-network',
-    });
-  
-
-  // Fallback initials if no profile photo exists
-  const initials = user ? `${data?.caregiverById?.firstName.charAt(0)}${data?.caregiverById?.lastName.charAt(0)}` : 'ST';
-
-  return (
-    <aside className="w-72 bg-white border-r border-slate-200 h-screen sticky top-0 flex flex-col shadow-sm">
-      
-      {/* 1. Brand Header */}
-      <div className="h-20 flex items-center px-8 border-b border-slate-100">
-        <div className="flex items-center gap-2.5">
-          <div className="bg-blue-600 p-1.5 rounded-xl shadow-md shadow-blue-600/20">
-            <ShieldPlus className="w-6 h-6 text-white" />
-          </div>
-          <span className="text-2xl font-extrabold text-slate-900 tracking-tight">Snaptuki</span>
-        </div>
-      </div>
-
-      {/* 2. Staff Profile View (Top) */}
-      <div className="px-6 py-8 flex flex-col items-center border-b border-slate-100 bg-slate-50/50">
-        <div className="relative mb-4">
-          {/* Avatar */}
-          <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-100 to-blue-50 border-4 border-white shadow-md flex items-center justify-center overflow-hidden">
-            {/* If user had an image URL, you'd use an <img src={user.imageUrl} /> here. Using initials fallback: */}
-            <span className="text-2xl font-black text-blue-600 tracking-tight">
-              {initials}
-            </span>
-          </div>
-          {/* Online Status Indicator */}
-          <div className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-sm"></div>
-        </div>
-        
-        <h2 className="text-lg font-bold text-slate-900 text-center leading-tight">
-          {user ? `${data?.caregiverById?.firstName} ${data?.caregiverById?.lastName}` : 'Staff Member'}
-        </h2>
-        <p className="text-sm font-bold text-blue-600 uppercase tracking-wider mt-1.5">
-          {user?.roles?.at(0) || 'Care Coordinator'}
-        </p>
-      </div>
-
-      {/* 3. Navigation Links (Middle) */}
-      <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-        {NAV_ITEMS.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.exact}
-            className={({ isActive }) => `
-              flex items-center gap-3 px-4 py-3.5 rounded-2xl font-bold transition-all duration-200
-              ${isActive 
-                ? 'bg-blue-50 text-blue-700 shadow-sm shadow-blue-100/50' 
-                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
-              }
-            `}
-          >
-            {({ isActive }) => (
-              <>
-                <item.icon className={`w-5 h-5 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
-                {item.label}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-
-      {/* 4. Logout Button (Bottom) */}
-      <div className="p-4 border-t border-slate-100 bg-slate-50/50">
-        <button 
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 hover:shadow-sm transition-all duration-200 group"
-        >
-          <LogOut className="w-5 h-5 text-slate-400 group-hover:text-red-500 transition-colors" />
-          Secure Logout
-        </button>
-      </div>
-
-    </aside>
-  );
+  const [open, setOpen] = useState(false);
+  const { data } = useQuery(GET_STAFF_NAME, {
+    variables: { id: user?.userId ?? '' }, skip: !user?.userId, fetchPolicy: 'cache-and-network',
+  });
+  const staff = data?.caregiverById;
+  const name = staff ? [staff.firstName, staff.lastName].filter(Boolean).join(' ') : 'Staff member';
+  const role = user?.roles?.[0]?.toLowerCase().replaceAll('_', ' ');
+  return <aside className="relative z-10 shrink-0 border-b border-[#dce5df] bg-white text-[#254837] lg:flex lg:w-52 lg:flex-col lg:border-r lg:border-b-0 xl:w-56">
+    <div className="flex items-center justify-between px-5 py-3 lg:px-6 lg:py-7">
+      <div className="flex items-center gap-2.5"><span className="grid size-9 place-content-center rounded-lg bg-[#1b5844] text-white"><ShieldPlus size={23}/></span>
+        <span className="text-[23px] font-semibold tracking-[-.065em]">SnapTuki</span></div>
+      <button aria-expanded={open} aria-controls="staff-navigation" aria-label="Staff navigation menu" className="rounded-md p-2 lg:hidden" onClick={() => setOpen(!open)}>{open ? <X size={20}/> : <Menu size={20}/>}</button>
+    </div>
+    <div id="staff-navigation" className={(open ? 'flex' : 'hidden') + ' absolute inset-x-0 top-full flex-col border-b border-[#dce5df] bg-white shadow-sm lg:static lg:flex lg:flex-1 lg:border-0 lg:shadow-none'}>
+      <nav aria-label="Staff portal" className="space-y-1 px-3 py-3 lg:pt-4">{items.map(({ path, label, icon: Icon }) =>
+        <NavLink key={path} to={path} end={path === '/dashboard'} onClick={() => setOpen(false)} className={({ isActive }) =>
+          'flex items-center gap-3 rounded-md px-3.5 py-2.5 text-sm font-medium ' + (isActive ? 'bg-[#e6f0e9] text-[#18553f]' : 'text-[#576a60] hover:bg-slate-50')}>
+          <Icon size={18}/>{label}</NavLink>)}</nav>
+      <div className="mt-auto border-t border-[#e0e8e1] p-4"><div className="flex items-center gap-2.5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e6ece2] text-xs font-semibold">{staff ? (staff.firstName[0] ?? '') + (staff.lastName[0] ?? '') : <Users size={15}/>}</span>
+        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{name}</p><p className="text-xs text-[#56685d] capitalize">{role === 'coordinator' ? 'Care coordinator' : role}</p></div>
+        <button aria-label="Log out" title="Log out" className="rounded-md p-1.5 hover:bg-slate-100" onClick={() => { logout(); navigate('/login', { replace: true }); }}><LogOut size={16}/></button>
+      </div></div>
+    </div>
+  </aside>;
 }

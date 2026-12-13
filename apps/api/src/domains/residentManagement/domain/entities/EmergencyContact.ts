@@ -38,7 +38,7 @@ export class EmergencyContact {
     email?: string | null;
     isPrimary?: boolean;
   }): EmergencyContact {
-    if (!props.id || !props.name || !props.relation || !props.phone) {
+    if (!props.id || !props.name?.trim() || !props.relation?.trim() || !props.phone) {
       throw new Error("EmergencyContact requires id, name, relation, and phone");
     }
 

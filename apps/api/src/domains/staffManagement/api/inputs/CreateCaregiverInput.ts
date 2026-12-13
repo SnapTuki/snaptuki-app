@@ -17,6 +17,19 @@ export class RegisterCaregiverInputGql {
 }
 
 @InputType()
+export class OnboardCaregiverInput {
+  @Field(() => String) firstName!: string;
+  @Field(() => String) lastName!: string;
+  @Field(() => String) email!: string;
+  @Field(() => String) password!: string;
+  @Field(() => String) phone!: string;
+  @Field(() => StaffRoleAPI) role!: StaffRoleAPI;
+  @Field(() => EmploymentTypeAPI) employmentType!: EmploymentTypeAPI;
+  @Field(() => String) hireDate!: string;
+  @Field(() => String) birthDate!: string;
+}
+
+@InputType()
 export class CreateCaregiverProfileInputGql {
   @Field(() => ID) id!: string;
   @Field(() => String) firstName!: string;

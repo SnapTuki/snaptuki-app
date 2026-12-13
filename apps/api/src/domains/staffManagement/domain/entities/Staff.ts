@@ -50,6 +50,8 @@ export class Staff {
       !props.email) {
       throw new Error("Missing required Caregiver properties");
     }
+    if (!props.firstName.trim() || !props.lastName.trim()) throw new Error('Enter a first and last name.');
+    if (!Number.isFinite(+props.hireDate) || (props.birthDate && (!Number.isFinite(+props.birthDate) || props.birthDate > new Date()))) throw new Error('Enter valid employment and birth dates.');
     return new Staff({
       ...props,
       certifications: props.certifications ?? [],
@@ -87,10 +89,11 @@ export class Staff {
       firstName: snapshot.firstName,
       lastName: snapshot.lastName,
       email: Email.create(snapshot.email), 
-      phone: PhoneNumber.create(snapshot.phone),
+      phone: PhoneNumber.restore(snapshot.phone),
       role: snapshot.role,
       employmentType: snapshot.employmentType,
       hireDate: snapshot.hireDate,
+      birthDate: snapshot.birthDate,
       certifications: snapshot.certifications.map(cert => Certification.restore(cert)), // Assuming Certification also has a restore!
       createdAt: snapshot.createdAt,
       updatedAt: snapshot.updatedAt,

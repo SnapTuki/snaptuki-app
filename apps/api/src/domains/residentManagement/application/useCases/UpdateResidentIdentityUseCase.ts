@@ -32,7 +32,7 @@ export class UpdateResidentIdentityUseCase {
     });
 
     // 3. Persist the updated aggregate state
-    await this.repo.save(resident);
+    await this.repo.save(resident, "identity");
 
     // 4. Safely return the plain presentation data layer payload
     return { resident: ResidentMap.toDTO(resident) };

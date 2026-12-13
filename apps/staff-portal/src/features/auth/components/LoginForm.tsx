@@ -39,7 +39,11 @@ export function LoginForm() {
 
     onSubmit: async (values) => {
       setServerError(null);
-      await authenticateUser({ variables: {email: values.email, password: values.password} });
+      try {
+        await authenticateUser({ variables: { email: values.email, password: values.password } });
+      } catch {
+        // The mutation onError handler displays the authentication error.
+      }
     },
   });
 
@@ -47,7 +51,7 @@ export function LoginForm() {
     <form onSubmit={formik.handleSubmit} className="space-y-6 w-full max-w-sm">
       {/* Error Alert */}
       {serverError && (
-        <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-100 rounded-2xl text-red-700">
+        <div role="alert" className="flex items-start gap-3 p-4 bg-red-50 border border-red-100 rounded-md text-red-700">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <p className="text-sm font-medium leading-relaxed">{serverError}</p>
         </div>
@@ -55,16 +59,16 @@ export function LoginForm() {
 
       {/* Email Input */}
       <div className="space-y-2">
-        <label className="text-sm font-bold text-slate-700 ml-1">Work Email</label>
+        <label htmlFor="login-email" className="text-sm font-bold text-slate-700 ml-1">Work email</label>
         <div className="relative group">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-600 transition-colors">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-emerald-600 transition-colors">
             <Mail className="w-5 h-5" />
           </div>
           <input
-            type="email"
+            id="login-email" autoComplete="username" type="email"
             {...formik.getFieldProps('email')}
-            className={`block w-full pl-11 pr-4 py-3.5 bg-slate-50 border rounded-2xl text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all ${
-              formik.touched.email && formik.errors.email ? 'border-red-300' : 'border-slate-200 focus:border-blue-600'
+            className={`block w-full pl-11 pr-4 py-3.5 bg-slate-50 border rounded-md text-slate-900 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all ${
+              formik.touched.email && formik.errors.email ? 'border-red-300' : 'border-slate-200 focus:border-emerald-600'
             }`}
             placeholder="name@snaptuki.care"
             disabled={loading}
@@ -74,22 +78,23 @@ export function LoginForm() {
 
       {/* Password Input */}
       <div className="space-y-2">
-        <label className="text-sm font-bold text-slate-700 ml-1">Password</label>
+        <label htmlFor="login-password" className="text-sm font-bold text-slate-700 ml-1">Password</label>
         <div className="relative group">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-600 transition-colors">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-emerald-600 transition-colors">
             <Lock className="w-5 h-5" />
           </div>
           <input
-            type={showPassword ? "text" : "password"}
+            id="login-password" autoComplete="current-password" type={showPassword ? "text" : "password"}
             {...formik.getFieldProps('password')}
-            className={`block w-full pl-11 pr-12 py-3.5 bg-slate-50 border rounded-2xl text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all ${
-              formik.touched.password && formik.errors.password ? 'border-red-300' : 'border-slate-200 focus:border-blue-600'
+            className={`block w-full pl-11 pr-12 py-3.5 bg-slate-50 border rounded-md text-slate-900 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all ${
+              formik.touched.password && formik.errors.password ? 'border-red-300' : 'border-slate-200 focus:border-emerald-600'
             }`}
             placeholder="••••••••"
             disabled={loading}
           />
           <button
             type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(!showPassword)}
             className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
           >
@@ -100,9 +105,9 @@ export function LoginForm() {
 
       <button
         type="submit"
-        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-2xl shadow-xl shadow-blue-600/20 flex items-center justify-center gap-2 transition-all disabled:opacity-70 disabled:pointer-events-none mt-4"
+        className="w-full bg-[#196047] hover:bg-[#134a38] text-white font-bold py-4 px-6 rounded-md shadow-sm flex items-center justify-center gap-2 transition-all disabled:opacity-70 disabled:pointer-events-none mt-4"
       >
-        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Access Portal <ArrowRight className="w-5 h-5" /></>}
+        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Sign in <ArrowRight className="w-5 h-5" /></>}
       </button>
     </form>
   );

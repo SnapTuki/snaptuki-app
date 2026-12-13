@@ -1,127 +1,115 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Formik, Field, Form } from 'formik';
-import { X } from 'lucide-react';
+import { CalendarClock, Pencil, UserRound } from 'lucide-react';
 import { useAuthStore } from '../../../lib/store/authStore';
 import { UserRole } from '../../../lib/graphql/generated';
 import { GET_CARE_TASK_DETAILS, type TaskDetails } from '../graphql/queries';
-import { UPDATE_CARE_TASK, COMPLETE_CARE_TASK, CANCEL_CARE_TASK, REACTIVATE_CARE_TASK } from '../graphql/mutations';
+import { UPDATE_CARE_TASK, COMPLETE_CARE_TASK, CANCEL_CARE_TASK, REACTIVATE_CARE_TASK, ASSIGN_CARE_TASK, RESCHEDULE_CARE_TASK } from '../graphql/mutations';
 import { CaregiverSelect, type Caregiver } from './CaregiverSelect';
+import { CareTaskDialog } from './CareTaskDialog';
+import { DateTimePicker } from './DateTimePicker';
+import { TaskBadge } from './TaskBadge';
+import { fullDayFormat, isOpen, label, personName, priorities, timeFormat } from '../taskData';
 
-const fieldClass = 'mt-2 block w-full rounded-lg border border-slate-300 p-3 text-slate-900 focus:border-teal-700 disabled:bg-slate-50';
-const actionClass = 'rounded-lg border border-slate-300 px-4 py-2 font-medium disabled:opacity-50';
+const field = 'mt-1 block w-full rounded-md border border-slate-300 p-2 text-sm font-normal';
+const action = 'inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50';
+type Mode = 'Edit details' | 'Change caregiver' | 'Reschedule' | 'Reactivate task' | 'Cancel task' | 'Mark complete';
 
-export function TaskDrawer({ taskId, onClose, onUpdate }: {
-  taskId: string; onClose: () => void; onUpdate: () => void;
-}) {
+export function TaskDrawer({ taskId, onClose, onUpdate }: { taskId: string; onClose: () => void; onUpdate: () => void }) {
   const coordinator = !!useAuthStore(state => state.user?.roles?.includes(UserRole.Coordinator));
   const { data, error, loading, refetch } = useQuery(GET_CARE_TASK_DETAILS, {
     variables: { careTaskId: taskId }, fetchPolicy: 'no-cache', pollInterval: coordinator ? 0 : 30000,
   });
   const [notice, setNotice] = useState('');
-  return (
-    <div className="fixed inset-0 z-[110] flex justify-end">
-      <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
-      <section role="dialog" aria-modal="true" aria-label="Care task details" className="relative flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-white p-8 shadow-xl">
-        <header className="flex items-center justify-between border-b border-slate-200 pb-4">
-          <h2 className="text-xl font-semibold">Care task details</h2>
-          <button type="button" onClick={onClose} aria-label="Close task details" className={actionClass}><X size={18}/></button>
-        </header>
-        {notice && <p role="status" className="mt-4 text-teal-800">{notice}</p>}
-        {error ? <p role="alert">{error.message}</p> : data?.careTaskDetails ? (
-          <TaskForm key={taskId + '-' + data.careTaskDetails.version} task={data.careTaskDetails} coordinator={coordinator}
-            onReload={async () => { setNotice(''); await refetch(); }}
-            onSaved={async () => { setNotice('Care task saved.'); onUpdate(); await refetch(); }} />
-        ) : <p className="py-6">{loading ? 'Loading care task…' : 'Care task unavailable.'}</p>}
-      </section>
-    </div>
-  );
+  async function reload() {
+    try { await refetch(); } catch { /* The query error renders the retry action. */ }
+  }
+  return <CareTaskDialog title="Care task details" onClose={onClose}><div className="flex-1 overflow-y-auto p-5 text-sm">
+    {notice && <p role="status" className="mb-4 rounded-md bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
+    {error ? <div role="alert">{error.message} <button className={action} onClick={reload}>Retry</button></div> : data?.careTaskDetails ?
+      <TaskForm key={taskId + '-' + data.careTaskDetails.version} task={data.careTaskDetails} coordinator={coordinator} onReload={reload}
+        onSaved={async () => { setNotice('Care task saved.'); onUpdate(); await reload(); }}/> :
+      <p role="status">{loading ? 'Loading care task…' : 'Care task unavailable.'}</p>}
+  </div></CareTaskDialog>;
 }
 
 function TaskForm({ task, coordinator, onReload, onSaved }: {
   task: TaskDetails; coordinator: boolean; onReload: () => Promise<void>; onSaved: () => Promise<void>;
 }) {
-  const [now, setNow] = useState(() => Date.now());
   const due = Date.parse(task.dueTime);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const delay = due - Date.now();
-    if (delay <= 0) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(delay + 1, 2147483647));
+    if (due <= now) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(due - Date.now() + 1, 2147483647)));
     return () => clearTimeout(timer);
   }, [due, now]);
-  const outstanding = ['ASSIGNED', 'NEED_ASSISTANCE', 'IN_PROGRESS', 'UNABLE_TO_COMPLETE'].includes(task.status);
-  const editable = coordinator && outstanding && !!task.assignedToCaregiver && now < due;
+  const open = isOpen(task);
+  const canEdit = coordinator && !!task.assignedToCaregiver && now < due &&
+    ['ASSIGNED', 'IN_PROGRESS', 'NEED_ASSISTANCE', 'UNABLE_TO_COMPLETE'].includes(task.status);
   const canReactivate = coordinator && task.status === 'CANCELLED' && now < due;
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description ?? '');
+  const [priority, setPriority] = useState(task.priority);
   const [caregiver, setCaregiver] = useState<Caregiver | null>(null);
+  const [dueTime, setDueTime] = useState(task.dueTime);
+  const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [amend] = useMutation(UPDATE_CARE_TASK);
+  const [assign] = useMutation(ASSIGN_CARE_TASK);
+  const [reschedule] = useMutation(RESCHEDULE_CARE_TASK);
   const [reactivate] = useMutation(REACTIVATE_CARE_TASK);
   const [cancel] = useMutation(CANCEL_CARE_TASK);
   const [complete] = useMutation(COMPLETE_CARE_TASK);
-
-  async function save(operation: () => Promise<unknown>) {
-    setBusy(true);
+  const input = { careTaskId: task.id };
+  async function submit(event: FormEvent) {
+    event.preventDefault();
     setError('');
+    setBusy(true);
     try {
-      await operation();
+      switch (mode) {
+        case 'Edit details': await amend({ variables: { input: { id: task.id, expectedVersion: task.version, title, description, priority } } }); break;
+        case 'Change caregiver': if (!caregiver) return; await assign({ variables: { input: { ...input, caregiverId: caregiver.id } } }); break;
+        case 'Reactivate task': if (!caregiver) return; await reactivate({ variables: { input: { ...input, caregiverId: caregiver.id, expectedVersion: task.version } } }); break;
+        case 'Reschedule': await reschedule({ variables: { input: { ...input, newDueTime: dueTime } } }); break;
+        case 'Cancel task': await cancel({ variables: { input } }); break;
+        case 'Mark complete': await complete({ variables: { input: { ...input, completionNote: note } } }); break;
+        default: return;
+      }
       await onSaved();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save this task.');
-    } finally {
-      setBusy(false);
-    }
+      setMode(null);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save this task.'); }
+    finally { setBusy(false); }
   }
-
-  return (
-    <>
-      <dl className="grid grid-cols-2 gap-4 py-6 text-sm">
-        <div><dt className="text-slate-500">Resident</dt><dd>{task.assignedToResident?.firstName} {task.assignedToResident?.lastName}</dd></div>
-        <div><dt className="text-slate-500">Assigned caregiver</dt><dd>{task.assignedToCaregiver?.firstName} {task.assignedToCaregiver?.lastName}</dd></div>
-        <div><dt className="text-slate-500">Due</dt><dd>{new Date(due).toLocaleString()}</dd></div>
-        <div><dt className="text-slate-500">Status</dt><dd>{task.status.replaceAll('_', ' ')}</dd></div>
-      </dl>
-      {error && <div role="alert" className="mb-4 rounded-lg bg-rose-50 p-4 text-rose-800">
-        <p>{error}</p><button className="mt-2 underline" type="button" onClick={() => void onReload()}>Reload saved task</button>
-      </div>}
-      <Formik initialValues={{ title: task.title, description: task.description, priority: task.priority }}
-        onSubmit={values => save(() => amend({ variables: { input: {
-          id: task.id, expectedVersion: task.version, ...values,
-        } } }))}>
-        {({ dirty, values }) => (
-          <Form className="space-y-5">
-            <label className="block font-medium">Task title
-              <Field name="title" className={fieldClass} disabled={!editable || busy} required maxLength={100} />
-            </label>
-            <label className="block font-medium">Care instructions
-              <Field as="textarea" rows={5} name="description" className={fieldClass} disabled={!editable || busy} />
-            </label>
-            <label className="block font-medium">Priority
-              <Field as="select" name="priority" className={fieldClass} disabled={!editable || busy}>
-                {['LOW', 'NORMAL', 'HIGH', 'CRITICAL'].map(value => <option key={value}>{value}</option>)}
-              </Field>
-            </label>
-            {editable && <button type="submit" disabled={!dirty || !values.title.trim() || busy}
-              className="rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50">Save changes</button>}
-          </Form>
-        )}
-      </Formik>
-      {canReactivate && <div className="mt-6 space-y-3 border-t border-slate-200 pt-4">
-        <CaregiverSelect value={caregiver} onChange={setCaregiver} disabled={busy}/>
-        <button className={actionClass} disabled={!caregiver || busy} onClick={() => caregiver && void save(() => reactivate({
-          variables: { input: { careTaskId: task.id, expectedVersion: task.version, caregiverId: caregiver.id } },
-        }))}>Reactivate task</button>
-      </div>}
-      {(outstanding || task.status === 'OVERDUE') && <div className="mt-6 flex gap-3 border-t border-slate-200 pt-4">
-        {coordinator && <button className={actionClass} disabled={busy} onClick={() => {
-          if (window.confirm('Cancel this care task?')) void save(() => cancel({ variables: { input: { careTaskId: task.id } } }));
-        }}>Cancel task</button>}
-        <button className={actionClass} disabled={busy} onClick={() => {
-          const note = window.prompt('Complete this task? You can add a completion note.');
-          if (note !== null) void save(() => complete({ variables: { input: { careTaskId: task.id, completionNote: note } } }));
-        }}>Mark complete</button>
-      </div>}
-      {task.completionNote && <p className="pt-4">Completion note: {task.completionNote}</p>}
-    </>
-  );
+  const invalid = (mode === 'Edit details' && (!canEdit || !title.trim())) ||
+    (mode === 'Reschedule' && Date.parse(dueTime) <= Math.max(due, now)) ||
+    (mode === 'Reactivate task' && (!caregiver || !canReactivate)) ||
+    (mode === 'Change caregiver' && (!caregiver || caregiver.id === task.assignedToCaregiver?.id));
+  return <><TaskBadge status={task.status}/><h3 className="my-3 text-2xl font-semibold tracking-tight text-[#193832]">{task.title}</h3>
+    <dl className="grid grid-cols-2 gap-4 border-y border-slate-200 py-4">
+      {[['Resident', personName(task.assignedToResident)], ['Assigned caregiver', personName(task.assignedToCaregiver)],
+        ['Scheduled', fullDayFormat.format(due) + ' · ' + timeFormat.format(due)], ['Priority', label(task.priority)]].map(([key, value]) =>
+        <div key={key}><dt className="mb-1 text-xs text-slate-600">{key}</dt><dd className="font-medium">{value}</dd></div>)}
+    </dl><h4 className="mt-5 font-semibold">Care instructions</h4><p className="mt-1 whitespace-pre-wrap break-words">{task.description || 'No instructions recorded.'}</p>
+    {task.completionNote && <><h4 className="mt-4 font-semibold">Completion note</h4><p className="whitespace-pre-wrap">{task.completionNote}</p></>}
+    {!mode ? <div className="mt-6 flex flex-wrap gap-2">
+      {canEdit && <button className={action} onClick={() => setMode('Edit details')}><Pencil size={14}/>Edit details</button>}
+      {coordinator && open && <><button className={action} onClick={() => setMode('Change caregiver')}><UserRound size={14}/>Change caregiver</button>
+        <button className={action} onClick={() => setMode('Reschedule')}><CalendarClock size={14}/>Reschedule</button></>}
+      {canReactivate && <button className={action} onClick={() => setMode('Reactivate task')}>Reactivate task</button>}
+      {open && <button className={action} onClick={() => setMode('Mark complete')}>Mark complete</button>}
+      {coordinator && open && <button className={action} onClick={() => setMode('Cancel task')}>Cancel task</button>}
+    </div> : <form onSubmit={submit} className="mt-6 space-y-3 border-t border-slate-200 pt-4"><h4 className="text-base font-semibold">{mode}</h4>
+      {mode === 'Edit details' && <><label className="block">Task title<input className={field} value={title} onChange={e => setTitle(e.target.value)} required maxLength={100}/></label>
+        <label className="block">Care instructions<textarea rows={3} className={field} value={description} onChange={e => setDescription(e.target.value)}/></label>
+        <label className="block">Priority<select className={field} value={priority} onChange={e => setPriority(e.target.value)}>{priorities.map(p => <option key={p} value={p}>{label(p)}</option>)}</select></label></>}
+      {(mode === 'Change caregiver' || mode === 'Reactivate task') && <CaregiverSelect value={caregiver} onChange={setCaregiver} disabled={busy}/>}
+      {mode === 'Reschedule' && <><p>Choose a future time after the current deadline.</p><DateTimePicker value={dueTime} onChange={setDueTime} disabled={busy}/></>}
+      {mode === 'Mark complete' && <label className="block">Completion note (optional)<textarea className={field} rows={3} value={note} onChange={e => setNote(e.target.value)}/></label>}
+      {mode === 'Cancel task' && <p>Cancel this care task for {personName(task.assignedToResident)}?</p>}
+      {error && <div role="alert" className="rounded-md bg-rose-50 p-3 text-rose-800"><p>{error}</p><button className="underline" type="button" onClick={onReload}>Reload saved task</button></div>}
+      <div className="flex gap-2"><button type="submit" className="rounded-md bg-[#196047] px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={invalid || busy}>{busy ? 'Saving…' : mode === 'Cancel task' ? 'Confirm cancellation' : mode === 'Mark complete' ? 'Confirm completion' : 'Save changes'}</button>
+        <button className={action} type="button" disabled={busy} onClick={() => { setMode(null); setError(''); setTitle(task.title); setDescription(task.description ?? ''); setPriority(task.priority); setDueTime(task.dueTime); setCaregiver(null); setNote(''); }}>Back</button></div>
+    </form>}</>;
 }

@@ -18,7 +18,7 @@ export class DischargeResidentUseCase {
         resident.discharge();
 
         // 3. Persist the updated aggregate state (saves status and deactivates care plan tasks)
-        await this.repo.save(resident);
+        await this.repo.save(resident, "discharge");
 
         // 4. Safely return the clean DTO data structure to the presentation layer
         return { resident: ResidentMap.toDTO(resident) };

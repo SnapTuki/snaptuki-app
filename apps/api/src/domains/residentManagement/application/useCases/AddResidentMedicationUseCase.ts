@@ -41,7 +41,7 @@ export class AddResidentMedicationUseCase {
     }));
 
     // 4. Save the aggregate state using the unified repository pattern
-    await this.repo.save(resident);
+    await this.repo.save(resident, "medication");
 
     // 5. Transform and safely return the presentation layer data
     return { resident: ResidentMap.toDTO(resident) };

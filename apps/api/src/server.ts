@@ -20,6 +20,7 @@ import { StaffResolvers } from "./domains/staffManagement/api/resolvers/StaffRes
 import { createCaregiverManagementContainer } from "./domains/staffManagement/infrastructure";
 import { createResidentManagementContainer } from "./domains/residentManagement/infrastructure/prisma";
 import { createCareTaskCoordinationContainer } from "./domains/careTaskCoordination/infrastructure";
+import prisma from "./prisma/client";
 import { config } from "./config";
 import { initializeTaskScheduler } from "./domains/careTaskCoordination/infrastructure/schedulers/TaskSchedulers";
 
@@ -50,17 +51,17 @@ async function buildContext({ req }: any) {
         : null;
 
     // Token service to decode JWT
-    const tokens = new JwtTokenService(process.env.JWT_SECRET || "dev-secret");
+    const tokens = new JwtTokenService(config.jwtSecret);
 
     let currentUser = null;
 
     if (token) {
         try {
             const payload = tokens.verify<{ sub: string; roles: string[] }>(token);
-            currentUser = {
-                userId: payload.sub,
-                roles: payload.roles ?? [],
-            };
+            if (typeof payload.sub === 'string') {
+                const account = await prisma.user.findUnique({ where: { userId: payload.sub }, select: { userId: true, roles: true, agencyId: true, active: true } });
+                if (account?.active) currentUser = { userId: account.userId, roles: account.roles, agencyID: account.agencyId };
+            }
         } catch {
             // invalid/expired token → currentUser stays null
         }

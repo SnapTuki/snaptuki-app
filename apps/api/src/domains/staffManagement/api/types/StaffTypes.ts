@@ -43,6 +43,8 @@ export class StaffType {
   @Field(() => StaffRoleAPI) role!: StaffRoleAPI;
   @Field(() => EmploymentTypeAPI) employmentType!: EmploymentTypeAPI;
   @Field(() => GraphQLDateTime) hireDate!: Date;
+  @Field(() => GraphQLDateTime, { nullable: true }) birthDate?: Date | null;
+  @Field(() => Boolean) active!: boolean;
   @Field(() => [CertificationType]) certifications!: CertificationType[];
   @Field(() => GraphQLDateTime) createdAt?: Date;
   @Field(() => GraphQLDateTime) updatedAt?: Date;

@@ -21,7 +21,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   login: (user, token) => {
     // 1. Save token securely in a cookie (Expires in 7 days, requires HTTPS in prod)
-    console.log('User', user);
+
     Cookies.set('_snaptuki_auth', token, { 
       expires: 7, 
       secure: window.location.protocol === 'https:',
@@ -38,6 +38,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     // 1. Remove the cookie
     Cookies.remove('_snaptuki_auth');
+    localStorage.removeItem('_snaptuki_user');
     
     // 2. Clear React State
     set({ user: null, token: null, isAuthenticated: false });

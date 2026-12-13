@@ -1,12 +1,12 @@
 // apps/backend/src/domains/identityAccess/infrastructure/prisma/repositories/PrismaUserRepository.ts
 
-import { PrismaClient } from "../../../../../generated/prisma";
+import { Prisma } from "../../../../../generated/prisma";
 import { UserRepository } from "../../../application/interfaces/userRepository";
 import { User } from "../../../domain/entities/user";
 import { UserMap } from "../mappers/userMapper";
 
 export class PrismaUserRepository implements UserRepository {
-    constructor(private readonly prisma: PrismaClient) { }
+    constructor(private readonly prisma: Prisma.TransactionClient) { }
 
     async findByUserId(id: string): Promise<User | null> {
         const row = await this.prisma.user.findUnique({
@@ -16,8 +16,8 @@ export class PrismaUserRepository implements UserRepository {
     }
 
     async findByEmail(email: string): Promise<User | null> {
-        const row = await this.prisma.user.findUnique({ 
-            where: { email } 
+        const row = await this.prisma.user.findUnique({
+            where: { email: email.trim().toLowerCase() }
         });
         return UserMap.toDomain(row);
     }
@@ -36,7 +36,7 @@ export class PrismaUserRepository implements UserRepository {
                 firstName: data.firstName,
                 lastName: data.lastName,
                 agencyId: data.agencyId,
-                createdAt: data.createdAt, 
+                createdAt: data.createdAt,
                 updatedAt: data.updatedAt, // Trust the domain's initial creation time
             },
             update: {

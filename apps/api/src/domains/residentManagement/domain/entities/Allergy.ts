@@ -3,7 +3,7 @@
 export enum AllergySeverity {
   MILD = "MILD",
   MODERATE = "MODERATE",
-  SEVER = "SEVERE"
+  SEVERE = "SEVERE"
 }
 
 // 1. Explicit Read-Only State for the Mapper and Snapshot
@@ -41,7 +41,7 @@ export class Allergy {
     severity: AllergySeverity;
     notes?: string | null;
   }): Allergy {
-    if (!props.id || !props.name || !props.reaction || !props.severity) {
+    if (!props.id || !props.name?.trim() || !props.reaction?.trim() || !props.severity) {
       throw new Error("Allergy requires id, name, reaction, and severity");
     }
 

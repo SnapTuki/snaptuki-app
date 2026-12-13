@@ -9,7 +9,7 @@ import { AllergySeverity } from "../../../domain/entities/Allergy";
 registerEnumType(AllergySeverity, { name: "AllergySeverity" });
 @InputType()
 export class RegisterResidentInput {
-  @Field(() => Int) agencyId!: number; // Fixed type to map Int scalar properly
+  @Field(() => Int, { nullable: true }) agencyId?: number; // Fixed type to map Int scalar properly
   @Field(() => String) firstName!: string;
   @Field(() => String) lastName!: string;
   @Field(() => String) ssn!: string;

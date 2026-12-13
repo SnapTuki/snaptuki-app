@@ -1,77 +1,47 @@
-// src/domains/caregiverManagement/infrastructure/repos/PrismaCaregiverRepo.ts
-import { PrismaClient } from "../../../../generated/prisma";
-import { IStaffRepo } from "../../application/interfaces/IStaffRepo";
-import { Staff } from "../../domain/entities/Staff";
-import { StaffMap } from "../mappers/StaffMaps";
+import type { Prisma } from '../../../../generated/prisma';
+import { IStaffRepo } from '../../application/interfaces/IStaffRepo';
+import { Staff } from '../../domain/entities/Staff';
+import { StaffMap } from '../mappers/StaffMaps';
 
 export class PrismaStaffRepo implements IStaffRepo {
+  constructor(private readonly db: Prisma.TransactionClient, private readonly agencyId: number) {}
 
-  constructor(private readonly prisma: PrismaClient) { }
+  account(id: string) {
+    return this.db.user.findUnique({ where: { userId: id, agencyId: this.agencyId }, select: { userId: true, active: true, roles: true, email: true } });
+  }
 
-  async getById(id: string): Promise<Staff | null> {
-    const row = await this.prisma.staff.findUnique({
-      where: { id: id },
-    });
+  async getById(id: string) {
+    if (!await this.account(id)) return null;
+    const row = await this.db.staff.findUnique({ where: { id }, include: { certifications: true } });
     return row ? StaffMap.toDomain(row) : null;
   }
 
-  async getByEmail(email: string): Promise<Staff | null> {
-    const row = await this.prisma.staff.findUnique({
-      where: { email: email.toLowerCase() },
-      
-    });
-    return row ? StaffMap.toDomain(row) : null;
+  async getByEmail(email: string) {
+    const row = await this.db.staff.findUnique({ where: { email: email.trim().toLowerCase() } });
+    return row && await this.account(row.id) ? StaffMap.toDomain(row) : null;
   }
 
-  async list(params?: { search?: string | null }): Promise<Staff[]> {
-  const { search } = params ?? {};
-
-  const users = await this.prisma.staff.findMany({
-    where: {
-      OR: search ? [
-        { firstName: { contains: search, mode: 'insensitive' } },
-        { lastName: { contains: search, mode: 'insensitive' } },
-      ] : undefined,
-    },
-  });
-
-  return users.map(StaffMap.toDomain);
-}
-
-  async create(staff: Staff): Promise<void> {
-    const data = StaffMap.toPersistence(staff);
-    await this.prisma.staff.create({
-      data: {
-        id: data.id,
-        employmentType: data.employmentType,
-        hireDate: data.hireDate,
-        firstName: data.firstName,
-        lastName: data.lastName,
-        phone: data.phone,
-        email: data.email,
-        role: data.role,
-      }
+  async directory(search?: string) {
+    const users = await this.db.user.findMany({ where: { agencyId: this.agencyId }, select: { userId: true, active: true } });
+    const accounts = new Map(users.map(user => [user.userId, user.active]));
+    const rows = await this.db.staff.findMany({
+      where: { id: { in: [...accounts.keys()] }, OR: search ? [
+        { firstName: { contains: search, mode: 'insensitive' } }, { lastName: { contains: search, mode: 'insensitive' } },
+      ] : undefined }, orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }], include: { certifications: true },
     });
+    return rows.map(row => StaffMap.toDTO(StaffMap.toDomain(row), accounts.get(row.id)));
   }
 
-  async save(staff: Staff): Promise<void> {
-    const rawData = StaffMap.toPersistence(staff);
-
-    const {certifications, ...staffData} = rawData;
-
-    await this.prisma.staff.update({
-      where: { id: staffData.id },
-      data: {
-        ...staffData,
-        certifications: {
-          deleteMany: {},
-          create: certifications
-        }
-      }
-    });
+  async create(staff: Staff) {
+    const { certifications, ...data } = StaffMap.toPersistence(staff);
+    const account = await this.account(data.id);
+    if (!account?.active || account.email !== data.email || !account.roles.includes(data.role)) throw new Error('A matching care team account is required.');
+    await this.db.staff.create({ data });
   }
 
-  async delete(id: string): Promise<void> {
-    await this.prisma.staff.delete({ where: { id } });
+  async save(staff: Staff) {
+    const { id, phone } = staff.snapshot();
+    if (!await this.account(id)) throw new Error('Caregiver unavailable.');
+    await this.db.staff.update({ where: { id }, data: { phone } });
   }
 }

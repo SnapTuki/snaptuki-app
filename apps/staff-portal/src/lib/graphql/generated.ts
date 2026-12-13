@@ -1,5 +1,3 @@
-import { gql } from '@apollo/client';
-import * as Apollo from '@apollo/client';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
@@ -7,7 +5,6 @@ export type MakeOptional<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]?: 
 export type MakeMaybe<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]: Maybe<T[SubKey]> };
 export type MakeEmpty<T extends { [key: string]: unknown }, K extends keyof T> = { [_ in K]?: never };
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-const defaultOptions = {} as const;
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
   ID: { input: string; output: string; }
@@ -15,7 +12,8 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  DateTime: { input: any; output: any; }
+  /** A date-time string at UTC, such as 2007-12-03T10:15:30Z, compliant with the `date-time` format outlined in section 5.6 of the RFC 3339 profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar. */
+  DateTime: { input: unknown; output: unknown; }
 };
 
 export type AddResidentAllergyInput = {
@@ -36,15 +34,30 @@ export type AddResidentMedicationInput = {
   startDate: Scalars['DateTime']['input'];
 };
 
-export enum AllergySeverity {
-  Mild = 'MILD',
-  Moderate = 'MODERATE',
-  Sever = 'SEVER'
-}
+export const AllergySeverity = {
+  Mild: 'MILD',
+  Moderate: 'MODERATE',
+  Severe: 'SEVERE'
+} as const;
 
+export type AllergySeverity = typeof AllergySeverity[keyof typeof AllergySeverity];
 export type AssignCareTaskInput = {
   careTaskId: Scalars['ID']['input'];
   caregiverId: Scalars['ID']['input'];
+};
+
+export type AssignedToCaregiver = {
+  __typename?: 'AssignedToCaregiver';
+  firstName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lastName: Scalars['String']['output'];
+};
+
+export type AssignedToResident = {
+  __typename?: 'AssignedToResident';
+  firstName: Scalars['String']['output'];
+  lastName: Scalars['String']['output'];
+  residentId: Scalars['ID']['output'];
 };
 
 export type AuthResultGql = {
@@ -74,10 +87,27 @@ export type CareTask = {
   residentId?: Maybe<Scalars['ID']['output']>;
   status: CareTaskStatus;
   title: Scalars['String']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export type CareTaskDetails = {
+  __typename?: 'CareTaskDetails';
+  assignedToCaregiver?: Maybe<AssignedToCaregiver>;
+  assignedToResident?: Maybe<AssignedToResident>;
+  completionNote?: Maybe<Scalars['String']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  dueTime: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  priority: CareTaskPriority;
+  status: CareTaskStatus;
+  title: Scalars['String']['output'];
+  version: Scalars['Int']['output'];
 };
 
 export type CareTaskListItem = {
   __typename?: 'CareTaskListItem';
+  assignedToCaregiver?: Maybe<AssignedToCaregiver>;
+  assignedToResident?: Maybe<AssignedToResident>;
   dueTime: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
   priority: CareTaskPriority;
@@ -86,25 +116,28 @@ export type CareTaskListItem = {
 };
 
 /** The priority level of a care task. */
-export enum CareTaskPriority {
-  Critical = 'CRITICAL',
-  High = 'HIGH',
-  Low = 'LOW',
-  Normal = 'NORMAL'
-}
+export const CareTaskPriority = {
+  Critical: 'CRITICAL',
+  High: 'HIGH',
+  Low: 'LOW',
+  Normal: 'NORMAL'
+} as const;
 
+export type CareTaskPriority = typeof CareTaskPriority[keyof typeof CareTaskPriority];
 /** The current lifecycle status of a care task. */
-export enum CareTaskStatus {
-  Assigned = 'ASSIGNED',
-  Cancelled = 'CANCELLED',
-  Completed = 'COMPLETED',
-  Missed = 'MISSED',
-  NeedAssistance = 'NEED_ASSISTANCE',
-  Overdue = 'OVERDUE',
-  Planned = 'PLANNED',
-  UnableToComplete = 'UNABLE_TO_COMPLETE'
-}
+export const CareTaskStatus = {
+  Assigned: 'ASSIGNED',
+  Cancelled: 'CANCELLED',
+  Completed: 'COMPLETED',
+  InProgress: 'IN_PROGRESS',
+  Missed: 'MISSED',
+  NeedAssistance: 'NEED_ASSISTANCE',
+  Overdue: 'OVERDUE',
+  Planned: 'PLANNED',
+  UnableToComplete: 'UNABLE_TO_COMPLETE'
+} as const;
 
+export type CareTaskStatus = typeof CareTaskStatus[keyof typeof CareTaskStatus];
 export type CertificationType = {
   __typename?: 'CertificationType';
   id: Scalars['ID']['output'];
@@ -116,6 +149,7 @@ export type CertificationType = {
 
 export type ChangeCareTaskPriorityInput = {
   careTaskId: Scalars['ID']['input'];
+  expectedVersion: Scalars['Int']['input'];
   newPriority: CareTaskPriority;
 };
 
@@ -130,7 +164,7 @@ export type CompleteCareTaskInput = {
 };
 
 export type CreateCareTaskInput = {
-  caregiverId?: InputMaybe<Scalars['ID']['input']>;
+  caregiverId: Scalars['ID']['input'];
   description: Scalars['String']['input'];
   dueTime: Scalars['String']['input'];
   priority: Scalars['String']['input'];
@@ -147,25 +181,28 @@ export type EmergencyContactInput = {
   relation: Scalars['String']['input'];
 };
 
-export enum EmploymentType {
-  Contract = 'CONTRACT',
-  FullTime = 'FULL_TIME',
-  PartTime = 'PART_TIME'
-}
+export const EmploymentType = {
+  Contract: 'CONTRACT',
+  FullTime: 'FULL_TIME',
+  PartTime: 'PART_TIME'
+} as const;
 
-export enum Gender {
-  Female = 'FEMALE',
-  Male = 'MALE',
-  Other = 'OTHER',
-  Unspecified = 'UNSPECIFIED'
-}
+export type EmploymentType = typeof EmploymentType[keyof typeof EmploymentType];
+export const Gender = {
+  Female: 'FEMALE',
+  Male: 'MALE',
+  Other: 'OTHER',
+  Unspecified: 'UNSPECIFIED'
+} as const;
 
-export enum MobilityLevel {
-  Assisted = 'Assisted',
-  Independent = 'Independent',
-  Memory = 'Memory'
-}
+export type Gender = typeof Gender[keyof typeof Gender];
+export const MobilityLevel = {
+  Assisted: 'Assisted',
+  Independent: 'Independent',
+  Memory: 'Memory'
+} as const;
 
+export type MobilityLevel = typeof MobilityLevel[keyof typeof MobilityLevel];
 export type Mutation = {
   __typename?: 'Mutation';
   addResidentAllergy: ResidentType;
@@ -178,14 +215,18 @@ export type Mutation = {
   completeCareTask: CareTask;
   createCareTask: CareTask;
   dischargeResident: ResidentType;
+  onboardCaregiver: StaffType;
+  reactivateCareTask: CareTask;
   registerCaregiver: StaffType;
   registerResident: ResidentType;
   registerUser: User;
   rescheduleCareTask: CareTask;
+  setCaregiverActive: Scalars['Boolean']['output'];
   updateCareTask: CareTask;
   updateCaregiverContact: StaffType;
   updateEmergencyContacts: ResidentType;
   updateResidentIdentity: ResidentType;
+  updateResidentPlacement: ResidentType;
 };
 
 
@@ -239,6 +280,16 @@ export type MutationDischargeResidentArgs = {
 };
 
 
+export type MutationOnboardCaregiverArgs = {
+  input: OnboardCaregiverInput;
+};
+
+
+export type MutationReactivateCareTaskArgs = {
+  input: ReactivateCareTaskInput;
+};
+
+
 export type MutationRegisterCaregiverArgs = {
   input: RegisterCaregiverInputGql;
 };
@@ -259,6 +310,12 @@ export type MutationRescheduleCareTaskArgs = {
 };
 
 
+export type MutationSetCaregiverActiveArgs = {
+  active: Scalars['Boolean']['input'];
+  id: Scalars['String']['input'];
+};
+
+
 export type MutationUpdateCareTaskArgs = {
   input: UpdateCareTaskInput;
 };
@@ -271,6 +328,7 @@ export type MutationUpdateCaregiverContactArgs = {
 
 export type MutationUpdateEmergencyContactsArgs = {
   contacts: Array<EmergencyContactInput>;
+  expectedUpdatedAt?: InputMaybe<Scalars['String']['input']>;
   residentId: Scalars['String']['input'];
 };
 
@@ -279,20 +337,45 @@ export type MutationUpdateResidentIdentityArgs = {
   input: UpdateResidentIdentityInput;
 };
 
+
+export type MutationUpdateResidentPlacementArgs = {
+  input: UpdateResidentPlacementInput;
+};
+
+export type OnboardCaregiverInput = {
+  birthDate: Scalars['String']['input'];
+  email: Scalars['String']['input'];
+  employmentType: EmploymentType;
+  firstName: Scalars['String']['input'];
+  hireDate: Scalars['String']['input'];
+  lastName: Scalars['String']['input'];
+  password: Scalars['String']['input'];
+  phone: Scalars['String']['input'];
+  role: StaffRole;
+};
+
 export type Query = {
   __typename?: 'Query';
-  careTaskDetails?: Maybe<CareTask>;
+  careTaskCaregivers: Array<AssignedToCaregiver>;
+  careTaskDetails?: Maybe<CareTaskDetails>;
+  careTaskResidents: Array<AssignedToResident>;
   caregiverById?: Maybe<StaffType>;
   caregiverList: Array<StaffType>;
-  getResidentById?: Maybe<ResidentType>;
+  getResidentById?: Maybe<ResidentProfile>;
   me?: Maybe<User>;
   residentList: Array<ResidentType>;
   todayCareTasks: Array<CareTaskListItem>;
+  tomorrowCareTasks: Array<CareTaskListItem>;
+};
+
+
+export type QueryCareTaskCaregiversArgs = {
+  search: Scalars['String']['input'];
 };
 
 
 export type QueryCareTaskDetailsArgs = {
-  id: Scalars['String']['input'];
+  careTaskId: Scalars['String']['input'];
 };
 
 
@@ -310,6 +393,12 @@ export type QueryGetResidentByIdArgs = {
   residentId: Scalars['String']['input'];
 };
 
+export type ReactivateCareTaskInput = {
+  careTaskId: Scalars['ID']['input'];
+  caregiverId: Scalars['ID']['input'];
+  expectedVersion: Scalars['Int']['input'];
+};
+
 export type RegisterCaregiverInputGql = {
   birthDate: Scalars['String']['input'];
   email: Scalars['String']['input'];
@@ -323,7 +412,7 @@ export type RegisterCaregiverInputGql = {
 };
 
 export type RegisterResidentInput = {
-  agencyId: Scalars['Int']['input'];
+  agencyId?: InputMaybe<Scalars['Int']['input']>;
   birthDate: Scalars['String']['input'];
   firstName: Scalars['String']['input'];
   gender: Gender;
@@ -347,11 +436,59 @@ export type RescheduleCareTaskInput = {
   newDueTime: Scalars['DateTime']['input'];
 };
 
-export enum ResidentStatus {
-  Active = 'Active',
-  Discharged = 'Discharged'
-}
+export type ResidentAllergy = {
+  __typename?: 'ResidentAllergy';
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  notes?: Maybe<Scalars['String']['output']>;
+  reaction: Scalars['String']['output'];
+  severity: Scalars['String']['output'];
+};
 
+export type ResidentContact = {
+  __typename?: 'ResidentContact';
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  phone: Scalars['String']['output'];
+  relation: Scalars['String']['output'];
+};
+
+export type ResidentMedication = {
+  __typename?: 'ResidentMedication';
+  dosage: Scalars['String']['output'];
+  endDate?: Maybe<Scalars['DateTime']['output']>;
+  frequency: Scalars['String']['output'];
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  prescribedBy?: Maybe<Scalars['String']['output']>;
+  startDate: Scalars['DateTime']['output'];
+};
+
+export type ResidentProfile = {
+  __typename?: 'ResidentProfile';
+  allergies: Array<ResidentAllergy>;
+  birthDate: Scalars['DateTime']['output'];
+  contacts: Array<ResidentContact>;
+  createdAt: Scalars['DateTime']['output'];
+  firstName: Scalars['String']['output'];
+  gender: Gender;
+  lastName: Scalars['String']['output'];
+  medications: Array<ResidentMedication>;
+  mobilityLevel: MobilityLevel;
+  mrn: Scalars['String']['output'];
+  residentId: Scalars['ID']['output'];
+  room?: Maybe<Scalars['String']['output']>;
+  status: ResidentStatus;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export const ResidentStatus = {
+  Active: 'Active',
+  Discharged: 'Discharged'
+} as const;
+
+export type ResidentStatus = typeof ResidentStatus[keyof typeof ResidentStatus];
 export type ResidentType = {
   __typename?: 'ResidentType';
   birthDate: Scalars['DateTime']['output'];
@@ -367,17 +504,20 @@ export type ResidentType = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
-export enum StaffRole {
-  Coordinator = 'COORDINATOR',
-  Doctor = 'DOCTOR',
-  HeadNurse = 'HEAD_NURSE',
-  Manager = 'MANAGER',
-  Nurse = 'NURSE',
-  PracticalNurse = 'PRACTICAL_NURSE'
-}
+export const StaffRole = {
+  Coordinator: 'COORDINATOR',
+  Doctor: 'DOCTOR',
+  HeadNurse: 'HEAD_NURSE',
+  Manager: 'MANAGER',
+  Nurse: 'NURSE',
+  PracticalNurse: 'PRACTICAL_NURSE'
+} as const;
 
+export type StaffRole = typeof StaffRole[keyof typeof StaffRole];
 export type StaffType = {
   __typename?: 'StaffType';
+  active: Scalars['Boolean']['output'];
+  birthDate?: Maybe<Scalars['DateTime']['output']>;
   certifications: Array<CertificationType>;
   createdAt: Scalars['DateTime']['output'];
   email: Scalars['String']['output'];
@@ -392,12 +532,10 @@ export type StaffType = {
 };
 
 export type UpdateCareTaskInput = {
-  caregiverId: Scalars['String']['input'];
   description: Scalars['String']['input'];
-  dueTime: Scalars['DateTime']['input'];
+  expectedVersion: Scalars['Int']['input'];
   id: Scalars['ID']['input'];
-  priority: Scalars['String']['input'];
-  status: Scalars['String']['input'];
+  priority: CareTaskPriority;
   title: Scalars['String']['input'];
 };
 
@@ -414,6 +552,12 @@ export type UpdateResidentIdentityInput = {
   residentId: Scalars['ID']['input'];
 };
 
+export type UpdateResidentPlacementInput = {
+  mobilityLevel?: InputMaybe<MobilityLevel>;
+  residentId: Scalars['ID']['input'];
+  room?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type User = {
   __typename?: 'User';
   agencyId: Scalars['Float']['output'];
@@ -421,98 +565,122 @@ export type User = {
   userId: Scalars['ID']['output'];
 };
 
-export enum UserRole {
-  Coordinator = 'COORDINATOR',
-  Doctor = 'DOCTOR',
-  HeadNurse = 'HEAD_NURSE',
-  Nurse = 'NURSE',
-  PracticalNurse = 'PRACTICAL_NURSE',
-  SuperAdmin = 'SUPER_ADMIN'
-}
+export const UserRole = {
+  Coordinator: 'COORDINATOR',
+  Doctor: 'DOCTOR',
+  HeadNurse: 'HEAD_NURSE',
+  Nurse: 'NURSE',
+  PracticalNurse: 'PRACTICAL_NURSE',
+  SuperAdmin: 'SUPER_ADMIN'
+} as const;
 
+export type UserRole = typeof UserRole[keyof typeof UserRole];
 export type AuthenticateUserMutationVariables = Exact<{
   email: Scalars['String']['input'];
   password: Scalars['String']['input'];
 }>;
 
 
-export type AuthenticateUserMutation = { __typename?: 'Mutation', authenticateUser: { __typename?: 'AuthResultGQL', token: string, user: { __typename?: 'User', userId: string, agencyId: number } } };
+export type AuthenticateUserMutation = { __typename?: 'Mutation', authenticateUser: { __typename?: 'AuthResultGQL', token: string, user: { __typename?: 'User', roles: Array<UserRole>, userId: string, agencyId: number } } };
 
-export type RegisterCaregiverMutationVariables = Exact<{
-  input: RegisterCaregiverInputGql;
+export type OnboardCaregiverMutationVariables = Exact<{
+  input: OnboardCaregiverInput;
 }>;
 
 
-export type RegisterCaregiverMutation = { __typename?: 'Mutation', registerCaregiver: { __typename?: 'StaffType', id: string } };
+export type OnboardCaregiverMutation = { __typename?: 'Mutation', onboardCaregiver: { __typename?: 'StaffType', id: string } };
+
+export type UpdateCaregiverContactMutationVariables = Exact<{
+  input: UpdateCaregiverContactInputGql;
+}>;
+
+
+export type UpdateCaregiverContactMutation = { __typename?: 'Mutation', updateCaregiverContact: { __typename?: 'StaffType', id: string, phone?: string | null } };
+
+export type SetCaregiverActiveMutationVariables = Exact<{
+  id: Scalars['String']['input'];
+  active: Scalars['Boolean']['input'];
+}>;
+
+
+export type SetCaregiverActiveMutation = { __typename?: 'Mutation', setCaregiverActive: boolean };
+
+export type StaffProfileFieldsFragment = { __typename?: 'StaffType', id: string, firstName: string, lastName: string, email: string, phone?: string | null, role: StaffRole, active: boolean, employmentType: EmploymentType, hireDate: unknown, birthDate?: unknown | null, certifications: Array<{ __typename?: 'CertificationType', id: string, name: string, issuer: string, validFrom: unknown, validTo?: unknown | null }> };
 
 export type CaregiverListQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type CaregiverListQuery = { __typename?: 'Query', caregiverList: Array<{ __typename?: 'StaffType', id: string, firstName: string, lastName: string, email: string, phone?: string | null, role: StaffRole }> };
+export type CaregiverListQuery = { __typename?: 'Query', caregiverList: Array<{ __typename?: 'StaffType', id: string, firstName: string, lastName: string, email: string, phone?: string | null, role: StaffRole, active: boolean, employmentType: EmploymentType, hireDate: unknown, birthDate?: unknown | null, certifications: Array<{ __typename?: 'CertificationType', id: string, name: string, issuer: string, validFrom: unknown, validTo?: unknown | null }> }> };
+
+export type GetCaregiverProfileQueryVariables = Exact<{
+  id: Scalars['String']['input'];
+}>;
+
+
+export type GetCaregiverProfileQuery = { __typename?: 'Query', caregiverById?: { __typename?: 'StaffType', id: string, firstName: string, lastName: string, email: string, phone?: string | null, role: StaffRole, active: boolean, employmentType: EmploymentType, hireDate: unknown, birthDate?: unknown | null, certifications: Array<{ __typename?: 'CertificationType', id: string, name: string, issuer: string, validFrom: unknown, validTo?: unknown | null }> } | null };
 
 export type RegisterResidentMutationVariables = Exact<{
   input: RegisterResidentInput;
 }>;
 
 
-export type RegisterResidentMutation = { __typename?: 'Mutation', registerResident: { __typename?: 'ResidentType', mrn: string } };
+export type RegisterResidentMutation = { __typename?: 'Mutation', registerResident: { __typename?: 'ResidentType', residentId: string } };
 
 export type UpdateResidentIdentityMutationVariables = Exact<{
   input: UpdateResidentIdentityInput;
 }>;
 
 
-export type UpdateResidentIdentityMutation = { __typename?: 'Mutation', updateResidentIdentity: { __typename?: 'ResidentType', residentId: string, firstName: string, lastName: string, gender: Gender, birthDate: any } };
+export type UpdateResidentIdentityMutation = { __typename?: 'Mutation', updateResidentIdentity: { __typename?: 'ResidentType', residentId: string } };
 
-export type UpdateTaskMutationVariables = Exact<{
-  input: UpdateCareTaskInput;
+export type UpdatePlacementMutationVariables = Exact<{
+  input: UpdateResidentPlacementInput;
 }>;
 
 
-export type UpdateTaskMutation = { __typename?: 'Mutation', updateCareTask: { __typename?: 'CareTask', id: string } };
+export type UpdatePlacementMutation = { __typename?: 'Mutation', updateResidentPlacement: { __typename?: 'ResidentType', residentId: string } };
 
-export type CreateCareTaskFromResidentProfileMutationVariables = Exact<{
-  input: CreateCareTaskInput;
+export type DischargeResidentMutationVariables = Exact<{
+  id: Scalars['String']['input'];
 }>;
 
 
-export type CreateCareTaskFromResidentProfileMutation = { __typename?: 'Mutation', createCareTask: { __typename?: 'CareTask', id: string, status: CareTaskStatus, priority: CareTaskPriority } };
+export type DischargeResidentMutation = { __typename?: 'Mutation', dischargeResident: { __typename?: 'ResidentType', residentId: string } };
+
+export type AddResidentAllergyMutationVariables = Exact<{
+  input: AddResidentAllergyInput;
+}>;
+
+
+export type AddResidentAllergyMutation = { __typename?: 'Mutation', addResidentAllergy: { __typename?: 'ResidentType', residentId: string } };
+
+export type AddResidentMedicationMutationVariables = Exact<{
+  input: AddResidentMedicationInput;
+}>;
+
+
+export type AddResidentMedicationMutation = { __typename?: 'Mutation', addResidentMedication: { __typename?: 'ResidentType', residentId: string } };
+
+export type UpdateEmergencyContactsMutationVariables = Exact<{
+  residentId: Scalars['String']['input'];
+  contacts: Array<EmergencyContactInput> | EmergencyContactInput;
+  expectedUpdatedAt: Scalars['String']['input'];
+}>;
+
+
+export type UpdateEmergencyContactsMutation = { __typename?: 'Mutation', updateEmergencyContacts: { __typename?: 'ResidentType', residentId: string } };
 
 export type ResidentListQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ResidentListQuery = { __typename?: 'Query', residentList: Array<{ __typename?: 'ResidentType', residentId: string, mrn: string, firstName: string, lastName: string, birthDate: any, gender: Gender, mobilityLevel: MobilityLevel, status: ResidentStatus, room?: string | null }> };
-
-export type ResidentSuggestionsQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type ResidentSuggestionsQuery = { __typename?: 'Query', residentList: Array<{ __typename?: 'ResidentType', residentId: string, mrn: string, firstName: string, lastName: string }> };
+export type ResidentListQuery = { __typename?: 'Query', residentList: Array<{ __typename?: 'ResidentType', residentId: string, mrn: string, firstName: string, lastName: string, birthDate: unknown, gender: Gender, mobilityLevel: MobilityLevel, room?: string | null, status: ResidentStatus }> };
 
 export type GetResidentByIdQueryVariables = Exact<{
   residentId: Scalars['String']['input'];
 }>;
 
 
-export type GetResidentByIdQuery = { __typename?: 'Query', getResidentById?: { __typename?: 'ResidentType', residentId: string, mrn: string, firstName: string, lastName: string } | null };
-
-export type GetTaskListResidentQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type GetTaskListResidentQuery = { __typename?: 'Query', todayCareTasks: Array<{ __typename?: 'CareTaskListItem', id: string, title: string, status: CareTaskStatus, priority: CareTaskPriority }> };
-
-export type SearchCaregiversQueryVariables = Exact<{
-  search?: InputMaybe<Scalars['String']['input']>;
-}>;
-
-
-export type SearchCaregiversQuery = { __typename?: 'Query', caregiverList: Array<{ __typename?: 'StaffType', id: string, firstName: string, lastName: string }> };
-
-export type GetResidentIdentityProfileQueryVariables = Exact<{
-  residentId: Scalars['String']['input'];
-}>;
-
-
-export type GetResidentIdentityProfileQuery = { __typename?: 'Query', getResidentById?: { __typename?: 'ResidentType', residentId: string, mrn: string, firstName: string, lastName: string, room?: string | null, gender: Gender, birthDate: any, mobilityLevel: MobilityLevel } | null };
+export type GetResidentByIdQuery = { __typename?: 'Query', getResidentById?: { __typename?: 'ResidentProfile', residentId: string, mrn: string, firstName: string, lastName: string, birthDate: unknown, gender: Gender, mobilityLevel: MobilityLevel, room?: string | null, status: ResidentStatus, updatedAt: unknown, allergies: Array<{ __typename?: 'ResidentAllergy', id: string, name: string, severity: string, reaction: string, notes?: string | null }>, medications: Array<{ __typename?: 'ResidentMedication', id: string, name: string, dosage: string, frequency: string, startDate: unknown, endDate?: unknown | null, prescribedBy?: string | null }>, contacts: Array<{ __typename?: 'ResidentContact', id: string, name: string, relation: string, phone: string, email?: string | null }> } | null };
 
 export type CreateAdHocTaskMutationVariables = Exact<{
   input: CreateCareTaskInput;
@@ -542,772 +710,59 @@ export type CancelCareTaskMutationVariables = Exact<{
 
 export type CancelCareTaskMutation = { __typename?: 'Mutation', cancelCareTask: { __typename?: 'CareTask', id: string } };
 
+export type ReactivateCareTaskMutationVariables = Exact<{
+  input: ReactivateCareTaskInput;
+}>;
+
+
+export type ReactivateCareTaskMutation = { __typename?: 'Mutation', reactivateCareTask: { __typename?: 'CareTask', id: string, status: CareTaskStatus } };
+
+export type AssignTaskCaregiverMutationVariables = Exact<{
+  input: AssignCareTaskInput;
+}>;
+
+
+export type AssignTaskCaregiverMutation = { __typename?: 'Mutation', assignCareTask: { __typename?: 'CareTask', id: string } };
+
+export type RescheduleTaskMutationVariables = Exact<{
+  input: RescheduleCareTaskInput;
+}>;
+
+
+export type RescheduleTaskMutation = { __typename?: 'Mutation', rescheduleCareTask: { __typename?: 'CareTask', id: string } };
+
+export type ScheduleTaskFragment = { __typename?: 'CareTaskListItem', id: string, title: string, priority: CareTaskPriority, status: CareTaskStatus, dueTime: unknown, assignedToCaregiver?: { __typename?: 'AssignedToCaregiver', id: string, firstName: string, lastName: string } | null, assignedToResident?: { __typename?: 'AssignedToResident', residentId: string, firstName: string, lastName: string } | null };
+
+export type GetTaskScheduleQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetTaskScheduleQuery = { __typename?: 'Query', today: Array<{ __typename?: 'CareTaskListItem', id: string, title: string, priority: CareTaskPriority, status: CareTaskStatus, dueTime: unknown, assignedToCaregiver?: { __typename?: 'AssignedToCaregiver', id: string, firstName: string, lastName: string } | null, assignedToResident?: { __typename?: 'AssignedToResident', residentId: string, firstName: string, lastName: string } | null }>, tomorrow: Array<{ __typename?: 'CareTaskListItem', id: string, title: string, priority: CareTaskPriority, status: CareTaskStatus, dueTime: unknown, assignedToCaregiver?: { __typename?: 'AssignedToCaregiver', id: string, firstName: string, lastName: string } | null, assignedToResident?: { __typename?: 'AssignedToResident', residentId: string, firstName: string, lastName: string } | null }> };
+
 export type GetTodayCareTasksQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetTodayCareTasksQuery = { __typename?: 'Query', todayCareTasks: Array<{ __typename?: 'CareTaskListItem', id: string, title: string, priority: CareTaskPriority, status: CareTaskStatus }> };
+export type GetTodayCareTasksQuery = { __typename?: 'Query', tasks: Array<{ __typename?: 'CareTaskListItem', id: string, title: string, priority: CareTaskPriority, status: CareTaskStatus, dueTime: unknown, assignedToCaregiver?: { __typename?: 'AssignedToCaregiver', id: string, firstName: string, lastName: string } | null, assignedToResident?: { __typename?: 'AssignedToResident', residentId: string, firstName: string, lastName: string } | null }> };
+
+export type GetCareTaskDetailsQueryVariables = Exact<{
+  careTaskId: Scalars['String']['input'];
+}>;
+
+
+export type GetCareTaskDetailsQuery = { __typename?: 'Query', careTaskDetails?: { __typename?: 'CareTaskDetails', id: string, title: string, description?: string | null, version: number, priority: CareTaskPriority, status: CareTaskStatus, dueTime: unknown, completionNote?: string | null, assignedToCaregiver?: { __typename?: 'AssignedToCaregiver', id: string, firstName: string, lastName: string } | null, assignedToResident?: { __typename?: 'AssignedToResident', residentId: string, firstName: string, lastName: string } | null } | null };
+
+export type GetTomorrowCareTasksQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetTomorrowCareTasksQuery = { __typename?: 'Query', tasks: Array<{ __typename?: 'CareTaskListItem', id: string, title: string, priority: CareTaskPriority, status: CareTaskStatus, dueTime: unknown, assignedToCaregiver?: { __typename?: 'AssignedToCaregiver', id: string, firstName: string, lastName: string } | null, assignedToResident?: { __typename?: 'AssignedToResident', residentId: string, firstName: string, lastName: string } | null }> };
 
 export type SearchResidentsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type SearchResidentsQuery = { __typename?: 'Query', residentList: Array<{ __typename?: 'ResidentType', residentId: string, firstName: string, lastName: string }> };
+export type SearchResidentsQuery = { __typename?: 'Query', residentList: Array<{ __typename?: 'AssignedToResident', residentId: string, firstName: string, lastName: string }> };
+
+export type SearchTaskCaregiversQueryVariables = Exact<{
+  search: Scalars['String']['input'];
+}>;
 
 
-export const AuthenticateUserDocument = gql`
-    mutation AuthenticateUser($email: String!, $password: String!) {
-  authenticateUser(input: {email: $email, password: $password}) {
-    token
-    user {
-      userId
-      agencyId
-    }
-  }
-}
-    `;
-export type AuthenticateUserMutationFn = Apollo.MutationFunction<AuthenticateUserMutation, AuthenticateUserMutationVariables>;
-
-/**
- * __useAuthenticateUserMutation__
- *
- * To run a mutation, you first call `useAuthenticateUserMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useAuthenticateUserMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [authenticateUserMutation, { data, loading, error }] = useAuthenticateUserMutation({
- *   variables: {
- *      email: // value for 'email'
- *      password: // value for 'password'
- *   },
- * });
- */
-export function useAuthenticateUserMutation(baseOptions?: Apollo.MutationHookOptions<AuthenticateUserMutation, AuthenticateUserMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<AuthenticateUserMutation, AuthenticateUserMutationVariables>(AuthenticateUserDocument, options);
-      }
-export type AuthenticateUserMutationHookResult = ReturnType<typeof useAuthenticateUserMutation>;
-export type AuthenticateUserMutationResult = Apollo.MutationResult<AuthenticateUserMutation>;
-export type AuthenticateUserMutationOptions = Apollo.BaseMutationOptions<AuthenticateUserMutation, AuthenticateUserMutationVariables>;
-export const RegisterCaregiverDocument = gql`
-    mutation RegisterCaregiver($input: RegisterCaregiverInputGql!) {
-  registerCaregiver(input: $input) {
-    id
-  }
-}
-    `;
-export type RegisterCaregiverMutationFn = Apollo.MutationFunction<RegisterCaregiverMutation, RegisterCaregiverMutationVariables>;
-
-/**
- * __useRegisterCaregiverMutation__
- *
- * To run a mutation, you first call `useRegisterCaregiverMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useRegisterCaregiverMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [registerCaregiverMutation, { data, loading, error }] = useRegisterCaregiverMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useRegisterCaregiverMutation(baseOptions?: Apollo.MutationHookOptions<RegisterCaregiverMutation, RegisterCaregiverMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<RegisterCaregiverMutation, RegisterCaregiverMutationVariables>(RegisterCaregiverDocument, options);
-      }
-export type RegisterCaregiverMutationHookResult = ReturnType<typeof useRegisterCaregiverMutation>;
-export type RegisterCaregiverMutationResult = Apollo.MutationResult<RegisterCaregiverMutation>;
-export type RegisterCaregiverMutationOptions = Apollo.BaseMutationOptions<RegisterCaregiverMutation, RegisterCaregiverMutationVariables>;
-export const CaregiverListDocument = gql`
-    query CaregiverList {
-  caregiverList {
-    id
-    firstName
-    lastName
-    email
-    phone
-    role
-  }
-}
-    `;
-
-/**
- * __useCaregiverListQuery__
- *
- * To run a query within a React component, call `useCaregiverListQuery` and pass it any options that fit your needs.
- * When your component renders, `useCaregiverListQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useCaregiverListQuery({
- *   variables: {
- *   },
- * });
- */
-export function useCaregiverListQuery(baseOptions?: Apollo.QueryHookOptions<CaregiverListQuery, CaregiverListQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<CaregiverListQuery, CaregiverListQueryVariables>(CaregiverListDocument, options);
-      }
-export function useCaregiverListLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CaregiverListQuery, CaregiverListQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<CaregiverListQuery, CaregiverListQueryVariables>(CaregiverListDocument, options);
-        }
-// @ts-ignore
-export function useCaregiverListSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<CaregiverListQuery, CaregiverListQueryVariables>): Apollo.UseSuspenseQueryResult<CaregiverListQuery, CaregiverListQueryVariables>;
-export function useCaregiverListSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CaregiverListQuery, CaregiverListQueryVariables>): Apollo.UseSuspenseQueryResult<CaregiverListQuery | undefined, CaregiverListQueryVariables>;
-export function useCaregiverListSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CaregiverListQuery, CaregiverListQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<CaregiverListQuery, CaregiverListQueryVariables>(CaregiverListDocument, options);
-        }
-export type CaregiverListQueryHookResult = ReturnType<typeof useCaregiverListQuery>;
-export type CaregiverListLazyQueryHookResult = ReturnType<typeof useCaregiverListLazyQuery>;
-export type CaregiverListSuspenseQueryHookResult = ReturnType<typeof useCaregiverListSuspenseQuery>;
-export type CaregiverListQueryResult = Apollo.QueryResult<CaregiverListQuery, CaregiverListQueryVariables>;
-export const RegisterResidentDocument = gql`
-    mutation RegisterResident($input: RegisterResidentInput!) {
-  registerResident(input: $input) {
-    mrn
-  }
-}
-    `;
-export type RegisterResidentMutationFn = Apollo.MutationFunction<RegisterResidentMutation, RegisterResidentMutationVariables>;
-
-/**
- * __useRegisterResidentMutation__
- *
- * To run a mutation, you first call `useRegisterResidentMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useRegisterResidentMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [registerResidentMutation, { data, loading, error }] = useRegisterResidentMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useRegisterResidentMutation(baseOptions?: Apollo.MutationHookOptions<RegisterResidentMutation, RegisterResidentMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<RegisterResidentMutation, RegisterResidentMutationVariables>(RegisterResidentDocument, options);
-      }
-export type RegisterResidentMutationHookResult = ReturnType<typeof useRegisterResidentMutation>;
-export type RegisterResidentMutationResult = Apollo.MutationResult<RegisterResidentMutation>;
-export type RegisterResidentMutationOptions = Apollo.BaseMutationOptions<RegisterResidentMutation, RegisterResidentMutationVariables>;
-export const UpdateResidentIdentityDocument = gql`
-    mutation UpdateResidentIdentity($input: UpdateResidentIdentityInput!) {
-  updateResidentIdentity(input: $input) {
-    residentId
-    firstName
-    lastName
-    gender
-    birthDate
-  }
-}
-    `;
-export type UpdateResidentIdentityMutationFn = Apollo.MutationFunction<UpdateResidentIdentityMutation, UpdateResidentIdentityMutationVariables>;
-
-/**
- * __useUpdateResidentIdentityMutation__
- *
- * To run a mutation, you first call `useUpdateResidentIdentityMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useUpdateResidentIdentityMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [updateResidentIdentityMutation, { data, loading, error }] = useUpdateResidentIdentityMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useUpdateResidentIdentityMutation(baseOptions?: Apollo.MutationHookOptions<UpdateResidentIdentityMutation, UpdateResidentIdentityMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<UpdateResidentIdentityMutation, UpdateResidentIdentityMutationVariables>(UpdateResidentIdentityDocument, options);
-      }
-export type UpdateResidentIdentityMutationHookResult = ReturnType<typeof useUpdateResidentIdentityMutation>;
-export type UpdateResidentIdentityMutationResult = Apollo.MutationResult<UpdateResidentIdentityMutation>;
-export type UpdateResidentIdentityMutationOptions = Apollo.BaseMutationOptions<UpdateResidentIdentityMutation, UpdateResidentIdentityMutationVariables>;
-export const UpdateTaskDocument = gql`
-    mutation UpdateTask($input: UpdateCareTaskInput!) {
-  updateCareTask(input: $input) {
-    id
-  }
-}
-    `;
-export type UpdateTaskMutationFn = Apollo.MutationFunction<UpdateTaskMutation, UpdateTaskMutationVariables>;
-
-/**
- * __useUpdateTaskMutation__
- *
- * To run a mutation, you first call `useUpdateTaskMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useUpdateTaskMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [updateTaskMutation, { data, loading, error }] = useUpdateTaskMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useUpdateTaskMutation(baseOptions?: Apollo.MutationHookOptions<UpdateTaskMutation, UpdateTaskMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<UpdateTaskMutation, UpdateTaskMutationVariables>(UpdateTaskDocument, options);
-      }
-export type UpdateTaskMutationHookResult = ReturnType<typeof useUpdateTaskMutation>;
-export type UpdateTaskMutationResult = Apollo.MutationResult<UpdateTaskMutation>;
-export type UpdateTaskMutationOptions = Apollo.BaseMutationOptions<UpdateTaskMutation, UpdateTaskMutationVariables>;
-export const CreateCareTaskFromResidentProfileDocument = gql`
-    mutation CreateCareTaskFromResidentProfile($input: CreateCareTaskInput!) {
-  createCareTask(input: $input) {
-    id
-    status
-    priority
-  }
-}
-    `;
-export type CreateCareTaskFromResidentProfileMutationFn = Apollo.MutationFunction<CreateCareTaskFromResidentProfileMutation, CreateCareTaskFromResidentProfileMutationVariables>;
-
-/**
- * __useCreateCareTaskFromResidentProfileMutation__
- *
- * To run a mutation, you first call `useCreateCareTaskFromResidentProfileMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useCreateCareTaskFromResidentProfileMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [createCareTaskFromResidentProfileMutation, { data, loading, error }] = useCreateCareTaskFromResidentProfileMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useCreateCareTaskFromResidentProfileMutation(baseOptions?: Apollo.MutationHookOptions<CreateCareTaskFromResidentProfileMutation, CreateCareTaskFromResidentProfileMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<CreateCareTaskFromResidentProfileMutation, CreateCareTaskFromResidentProfileMutationVariables>(CreateCareTaskFromResidentProfileDocument, options);
-      }
-export type CreateCareTaskFromResidentProfileMutationHookResult = ReturnType<typeof useCreateCareTaskFromResidentProfileMutation>;
-export type CreateCareTaskFromResidentProfileMutationResult = Apollo.MutationResult<CreateCareTaskFromResidentProfileMutation>;
-export type CreateCareTaskFromResidentProfileMutationOptions = Apollo.BaseMutationOptions<CreateCareTaskFromResidentProfileMutation, CreateCareTaskFromResidentProfileMutationVariables>;
-export const ResidentListDocument = gql`
-    query ResidentList {
-  residentList {
-    residentId
-    mrn
-    firstName
-    lastName
-    birthDate
-    gender
-    mobilityLevel
-    status
-    room
-  }
-}
-    `;
-
-/**
- * __useResidentListQuery__
- *
- * To run a query within a React component, call `useResidentListQuery` and pass it any options that fit your needs.
- * When your component renders, `useResidentListQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useResidentListQuery({
- *   variables: {
- *   },
- * });
- */
-export function useResidentListQuery(baseOptions?: Apollo.QueryHookOptions<ResidentListQuery, ResidentListQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<ResidentListQuery, ResidentListQueryVariables>(ResidentListDocument, options);
-      }
-export function useResidentListLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ResidentListQuery, ResidentListQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<ResidentListQuery, ResidentListQueryVariables>(ResidentListDocument, options);
-        }
-// @ts-ignore
-export function useResidentListSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<ResidentListQuery, ResidentListQueryVariables>): Apollo.UseSuspenseQueryResult<ResidentListQuery, ResidentListQueryVariables>;
-export function useResidentListSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ResidentListQuery, ResidentListQueryVariables>): Apollo.UseSuspenseQueryResult<ResidentListQuery | undefined, ResidentListQueryVariables>;
-export function useResidentListSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ResidentListQuery, ResidentListQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<ResidentListQuery, ResidentListQueryVariables>(ResidentListDocument, options);
-        }
-export type ResidentListQueryHookResult = ReturnType<typeof useResidentListQuery>;
-export type ResidentListLazyQueryHookResult = ReturnType<typeof useResidentListLazyQuery>;
-export type ResidentListSuspenseQueryHookResult = ReturnType<typeof useResidentListSuspenseQuery>;
-export type ResidentListQueryResult = Apollo.QueryResult<ResidentListQuery, ResidentListQueryVariables>;
-export const ResidentSuggestionsDocument = gql`
-    query ResidentSuggestions {
-  residentList {
-    residentId
-    mrn
-    firstName
-    lastName
-  }
-}
-    `;
-
-/**
- * __useResidentSuggestionsQuery__
- *
- * To run a query within a React component, call `useResidentSuggestionsQuery` and pass it any options that fit your needs.
- * When your component renders, `useResidentSuggestionsQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useResidentSuggestionsQuery({
- *   variables: {
- *   },
- * });
- */
-export function useResidentSuggestionsQuery(baseOptions?: Apollo.QueryHookOptions<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>(ResidentSuggestionsDocument, options);
-      }
-export function useResidentSuggestionsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>(ResidentSuggestionsDocument, options);
-        }
-// @ts-ignore
-export function useResidentSuggestionsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>): Apollo.UseSuspenseQueryResult<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>;
-export function useResidentSuggestionsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>): Apollo.UseSuspenseQueryResult<ResidentSuggestionsQuery | undefined, ResidentSuggestionsQueryVariables>;
-export function useResidentSuggestionsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>(ResidentSuggestionsDocument, options);
-        }
-export type ResidentSuggestionsQueryHookResult = ReturnType<typeof useResidentSuggestionsQuery>;
-export type ResidentSuggestionsLazyQueryHookResult = ReturnType<typeof useResidentSuggestionsLazyQuery>;
-export type ResidentSuggestionsSuspenseQueryHookResult = ReturnType<typeof useResidentSuggestionsSuspenseQuery>;
-export type ResidentSuggestionsQueryResult = Apollo.QueryResult<ResidentSuggestionsQuery, ResidentSuggestionsQueryVariables>;
-export const GetResidentByIdDocument = gql`
-    query GetResidentById($residentId: String!) {
-  getResidentById(residentId: $residentId) {
-    residentId
-    mrn
-    firstName
-    lastName
-  }
-}
-    `;
-
-/**
- * __useGetResidentByIdQuery__
- *
- * To run a query within a React component, call `useGetResidentByIdQuery` and pass it any options that fit your needs.
- * When your component renders, `useGetResidentByIdQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useGetResidentByIdQuery({
- *   variables: {
- *      residentId: // value for 'residentId'
- *   },
- * });
- */
-export function useGetResidentByIdQuery(baseOptions: Apollo.QueryHookOptions<GetResidentByIdQuery, GetResidentByIdQueryVariables> & ({ variables: GetResidentByIdQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<GetResidentByIdQuery, GetResidentByIdQueryVariables>(GetResidentByIdDocument, options);
-      }
-export function useGetResidentByIdLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetResidentByIdQuery, GetResidentByIdQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<GetResidentByIdQuery, GetResidentByIdQueryVariables>(GetResidentByIdDocument, options);
-        }
-// @ts-ignore
-export function useGetResidentByIdSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetResidentByIdQuery, GetResidentByIdQueryVariables>): Apollo.UseSuspenseQueryResult<GetResidentByIdQuery, GetResidentByIdQueryVariables>;
-export function useGetResidentByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetResidentByIdQuery, GetResidentByIdQueryVariables>): Apollo.UseSuspenseQueryResult<GetResidentByIdQuery | undefined, GetResidentByIdQueryVariables>;
-export function useGetResidentByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetResidentByIdQuery, GetResidentByIdQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<GetResidentByIdQuery, GetResidentByIdQueryVariables>(GetResidentByIdDocument, options);
-        }
-export type GetResidentByIdQueryHookResult = ReturnType<typeof useGetResidentByIdQuery>;
-export type GetResidentByIdLazyQueryHookResult = ReturnType<typeof useGetResidentByIdLazyQuery>;
-export type GetResidentByIdSuspenseQueryHookResult = ReturnType<typeof useGetResidentByIdSuspenseQuery>;
-export type GetResidentByIdQueryResult = Apollo.QueryResult<GetResidentByIdQuery, GetResidentByIdQueryVariables>;
-export const GetTaskListResidentDocument = gql`
-    query GetTaskListResident {
-  todayCareTasks {
-    id
-    title
-    status
-    priority
-  }
-}
-    `;
-
-/**
- * __useGetTaskListResidentQuery__
- *
- * To run a query within a React component, call `useGetTaskListResidentQuery` and pass it any options that fit your needs.
- * When your component renders, `useGetTaskListResidentQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useGetTaskListResidentQuery({
- *   variables: {
- *   },
- * });
- */
-export function useGetTaskListResidentQuery(baseOptions?: Apollo.QueryHookOptions<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>(GetTaskListResidentDocument, options);
-      }
-export function useGetTaskListResidentLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>(GetTaskListResidentDocument, options);
-        }
-// @ts-ignore
-export function useGetTaskListResidentSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>): Apollo.UseSuspenseQueryResult<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>;
-export function useGetTaskListResidentSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>): Apollo.UseSuspenseQueryResult<GetTaskListResidentQuery | undefined, GetTaskListResidentQueryVariables>;
-export function useGetTaskListResidentSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>(GetTaskListResidentDocument, options);
-        }
-export type GetTaskListResidentQueryHookResult = ReturnType<typeof useGetTaskListResidentQuery>;
-export type GetTaskListResidentLazyQueryHookResult = ReturnType<typeof useGetTaskListResidentLazyQuery>;
-export type GetTaskListResidentSuspenseQueryHookResult = ReturnType<typeof useGetTaskListResidentSuspenseQuery>;
-export type GetTaskListResidentQueryResult = Apollo.QueryResult<GetTaskListResidentQuery, GetTaskListResidentQueryVariables>;
-export const SearchCaregiversDocument = gql`
-    query SearchCaregivers($search: String) {
-  caregiverList(search: $search) {
-    id
-    firstName
-    lastName
-  }
-}
-    `;
-
-/**
- * __useSearchCaregiversQuery__
- *
- * To run a query within a React component, call `useSearchCaregiversQuery` and pass it any options that fit your needs.
- * When your component renders, `useSearchCaregiversQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useSearchCaregiversQuery({
- *   variables: {
- *      search: // value for 'search'
- *   },
- * });
- */
-export function useSearchCaregiversQuery(baseOptions?: Apollo.QueryHookOptions<SearchCaregiversQuery, SearchCaregiversQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<SearchCaregiversQuery, SearchCaregiversQueryVariables>(SearchCaregiversDocument, options);
-      }
-export function useSearchCaregiversLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<SearchCaregiversQuery, SearchCaregiversQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<SearchCaregiversQuery, SearchCaregiversQueryVariables>(SearchCaregiversDocument, options);
-        }
-// @ts-ignore
-export function useSearchCaregiversSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<SearchCaregiversQuery, SearchCaregiversQueryVariables>): Apollo.UseSuspenseQueryResult<SearchCaregiversQuery, SearchCaregiversQueryVariables>;
-export function useSearchCaregiversSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<SearchCaregiversQuery, SearchCaregiversQueryVariables>): Apollo.UseSuspenseQueryResult<SearchCaregiversQuery | undefined, SearchCaregiversQueryVariables>;
-export function useSearchCaregiversSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<SearchCaregiversQuery, SearchCaregiversQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<SearchCaregiversQuery, SearchCaregiversQueryVariables>(SearchCaregiversDocument, options);
-        }
-export type SearchCaregiversQueryHookResult = ReturnType<typeof useSearchCaregiversQuery>;
-export type SearchCaregiversLazyQueryHookResult = ReturnType<typeof useSearchCaregiversLazyQuery>;
-export type SearchCaregiversSuspenseQueryHookResult = ReturnType<typeof useSearchCaregiversSuspenseQuery>;
-export type SearchCaregiversQueryResult = Apollo.QueryResult<SearchCaregiversQuery, SearchCaregiversQueryVariables>;
-export const GetResidentIdentityProfileDocument = gql`
-    query GetResidentIdentityProfile($residentId: String!) {
-  getResidentById(residentId: $residentId) {
-    residentId
-    mrn
-    firstName
-    lastName
-    room
-    gender
-    birthDate
-    mobilityLevel
-  }
-}
-    `;
-
-/**
- * __useGetResidentIdentityProfileQuery__
- *
- * To run a query within a React component, call `useGetResidentIdentityProfileQuery` and pass it any options that fit your needs.
- * When your component renders, `useGetResidentIdentityProfileQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useGetResidentIdentityProfileQuery({
- *   variables: {
- *      residentId: // value for 'residentId'
- *   },
- * });
- */
-export function useGetResidentIdentityProfileQuery(baseOptions: Apollo.QueryHookOptions<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables> & ({ variables: GetResidentIdentityProfileQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>(GetResidentIdentityProfileDocument, options);
-      }
-export function useGetResidentIdentityProfileLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>(GetResidentIdentityProfileDocument, options);
-        }
-// @ts-ignore
-export function useGetResidentIdentityProfileSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>): Apollo.UseSuspenseQueryResult<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>;
-export function useGetResidentIdentityProfileSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>): Apollo.UseSuspenseQueryResult<GetResidentIdentityProfileQuery | undefined, GetResidentIdentityProfileQueryVariables>;
-export function useGetResidentIdentityProfileSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>(GetResidentIdentityProfileDocument, options);
-        }
-export type GetResidentIdentityProfileQueryHookResult = ReturnType<typeof useGetResidentIdentityProfileQuery>;
-export type GetResidentIdentityProfileLazyQueryHookResult = ReturnType<typeof useGetResidentIdentityProfileLazyQuery>;
-export type GetResidentIdentityProfileSuspenseQueryHookResult = ReturnType<typeof useGetResidentIdentityProfileSuspenseQuery>;
-export type GetResidentIdentityProfileQueryResult = Apollo.QueryResult<GetResidentIdentityProfileQuery, GetResidentIdentityProfileQueryVariables>;
-export const CreateAdHocTaskDocument = gql`
-    mutation CreateAdHocTask($input: CreateCareTaskInput!) {
-  createCareTask(input: $input) {
-    id
-  }
-}
-    `;
-export type CreateAdHocTaskMutationFn = Apollo.MutationFunction<CreateAdHocTaskMutation, CreateAdHocTaskMutationVariables>;
-
-/**
- * __useCreateAdHocTaskMutation__
- *
- * To run a mutation, you first call `useCreateAdHocTaskMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useCreateAdHocTaskMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [createAdHocTaskMutation, { data, loading, error }] = useCreateAdHocTaskMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useCreateAdHocTaskMutation(baseOptions?: Apollo.MutationHookOptions<CreateAdHocTaskMutation, CreateAdHocTaskMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<CreateAdHocTaskMutation, CreateAdHocTaskMutationVariables>(CreateAdHocTaskDocument, options);
-      }
-export type CreateAdHocTaskMutationHookResult = ReturnType<typeof useCreateAdHocTaskMutation>;
-export type CreateAdHocTaskMutationResult = Apollo.MutationResult<CreateAdHocTaskMutation>;
-export type CreateAdHocTaskMutationOptions = Apollo.BaseMutationOptions<CreateAdHocTaskMutation, CreateAdHocTaskMutationVariables>;
-export const UpdateCareTaskDocument = gql`
-    mutation UpdateCareTask($input: UpdateCareTaskInput!) {
-  updateCareTask(input: $input) {
-    id
-  }
-}
-    `;
-export type UpdateCareTaskMutationFn = Apollo.MutationFunction<UpdateCareTaskMutation, UpdateCareTaskMutationVariables>;
-
-/**
- * __useUpdateCareTaskMutation__
- *
- * To run a mutation, you first call `useUpdateCareTaskMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useUpdateCareTaskMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [updateCareTaskMutation, { data, loading, error }] = useUpdateCareTaskMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useUpdateCareTaskMutation(baseOptions?: Apollo.MutationHookOptions<UpdateCareTaskMutation, UpdateCareTaskMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<UpdateCareTaskMutation, UpdateCareTaskMutationVariables>(UpdateCareTaskDocument, options);
-      }
-export type UpdateCareTaskMutationHookResult = ReturnType<typeof useUpdateCareTaskMutation>;
-export type UpdateCareTaskMutationResult = Apollo.MutationResult<UpdateCareTaskMutation>;
-export type UpdateCareTaskMutationOptions = Apollo.BaseMutationOptions<UpdateCareTaskMutation, UpdateCareTaskMutationVariables>;
-export const CompleteCareTaskDocument = gql`
-    mutation CompleteCareTask($input: CompleteCareTaskInput!) {
-  completeCareTask(input: $input) {
-    id
-  }
-}
-    `;
-export type CompleteCareTaskMutationFn = Apollo.MutationFunction<CompleteCareTaskMutation, CompleteCareTaskMutationVariables>;
-
-/**
- * __useCompleteCareTaskMutation__
- *
- * To run a mutation, you first call `useCompleteCareTaskMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useCompleteCareTaskMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [completeCareTaskMutation, { data, loading, error }] = useCompleteCareTaskMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useCompleteCareTaskMutation(baseOptions?: Apollo.MutationHookOptions<CompleteCareTaskMutation, CompleteCareTaskMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<CompleteCareTaskMutation, CompleteCareTaskMutationVariables>(CompleteCareTaskDocument, options);
-      }
-export type CompleteCareTaskMutationHookResult = ReturnType<typeof useCompleteCareTaskMutation>;
-export type CompleteCareTaskMutationResult = Apollo.MutationResult<CompleteCareTaskMutation>;
-export type CompleteCareTaskMutationOptions = Apollo.BaseMutationOptions<CompleteCareTaskMutation, CompleteCareTaskMutationVariables>;
-export const CancelCareTaskDocument = gql`
-    mutation CancelCareTask($input: CancelCareTaskInput!) {
-  cancelCareTask(input: $input) {
-    id
-  }
-}
-    `;
-export type CancelCareTaskMutationFn = Apollo.MutationFunction<CancelCareTaskMutation, CancelCareTaskMutationVariables>;
-
-/**
- * __useCancelCareTaskMutation__
- *
- * To run a mutation, you first call `useCancelCareTaskMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useCancelCareTaskMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [cancelCareTaskMutation, { data, loading, error }] = useCancelCareTaskMutation({
- *   variables: {
- *      input: // value for 'input'
- *   },
- * });
- */
-export function useCancelCareTaskMutation(baseOptions?: Apollo.MutationHookOptions<CancelCareTaskMutation, CancelCareTaskMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<CancelCareTaskMutation, CancelCareTaskMutationVariables>(CancelCareTaskDocument, options);
-      }
-export type CancelCareTaskMutationHookResult = ReturnType<typeof useCancelCareTaskMutation>;
-export type CancelCareTaskMutationResult = Apollo.MutationResult<CancelCareTaskMutation>;
-export type CancelCareTaskMutationOptions = Apollo.BaseMutationOptions<CancelCareTaskMutation, CancelCareTaskMutationVariables>;
-export const GetTodayCareTasksDocument = gql`
-    query GetTodayCareTasks {
-  todayCareTasks {
-    id
-    title
-    priority
-    status
-  }
-}
-    `;
-
-/**
- * __useGetTodayCareTasksQuery__
- *
- * To run a query within a React component, call `useGetTodayCareTasksQuery` and pass it any options that fit your needs.
- * When your component renders, `useGetTodayCareTasksQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useGetTodayCareTasksQuery({
- *   variables: {
- *   },
- * });
- */
-export function useGetTodayCareTasksQuery(baseOptions?: Apollo.QueryHookOptions<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>(GetTodayCareTasksDocument, options);
-      }
-export function useGetTodayCareTasksLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>(GetTodayCareTasksDocument, options);
-        }
-// @ts-ignore
-export function useGetTodayCareTasksSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>): Apollo.UseSuspenseQueryResult<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>;
-export function useGetTodayCareTasksSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>): Apollo.UseSuspenseQueryResult<GetTodayCareTasksQuery | undefined, GetTodayCareTasksQueryVariables>;
-export function useGetTodayCareTasksSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>(GetTodayCareTasksDocument, options);
-        }
-export type GetTodayCareTasksQueryHookResult = ReturnType<typeof useGetTodayCareTasksQuery>;
-export type GetTodayCareTasksLazyQueryHookResult = ReturnType<typeof useGetTodayCareTasksLazyQuery>;
-export type GetTodayCareTasksSuspenseQueryHookResult = ReturnType<typeof useGetTodayCareTasksSuspenseQuery>;
-export type GetTodayCareTasksQueryResult = Apollo.QueryResult<GetTodayCareTasksQuery, GetTodayCareTasksQueryVariables>;
-export const SearchResidentsDocument = gql`
-    query SearchResidents {
-  residentList {
-    residentId
-    firstName
-    lastName
-  }
-}
-    `;
-
-/**
- * __useSearchResidentsQuery__
- *
- * To run a query within a React component, call `useSearchResidentsQuery` and pass it any options that fit your needs.
- * When your component renders, `useSearchResidentsQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useSearchResidentsQuery({
- *   variables: {
- *   },
- * });
- */
-export function useSearchResidentsQuery(baseOptions?: Apollo.QueryHookOptions<SearchResidentsQuery, SearchResidentsQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<SearchResidentsQuery, SearchResidentsQueryVariables>(SearchResidentsDocument, options);
-      }
-export function useSearchResidentsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<SearchResidentsQuery, SearchResidentsQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<SearchResidentsQuery, SearchResidentsQueryVariables>(SearchResidentsDocument, options);
-        }
-// @ts-ignore
-export function useSearchResidentsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<SearchResidentsQuery, SearchResidentsQueryVariables>): Apollo.UseSuspenseQueryResult<SearchResidentsQuery, SearchResidentsQueryVariables>;
-export function useSearchResidentsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<SearchResidentsQuery, SearchResidentsQueryVariables>): Apollo.UseSuspenseQueryResult<SearchResidentsQuery | undefined, SearchResidentsQueryVariables>;
-export function useSearchResidentsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<SearchResidentsQuery, SearchResidentsQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<SearchResidentsQuery, SearchResidentsQueryVariables>(SearchResidentsDocument, options);
-        }
-export type SearchResidentsQueryHookResult = ReturnType<typeof useSearchResidentsQuery>;
-export type SearchResidentsLazyQueryHookResult = ReturnType<typeof useSearchResidentsLazyQuery>;
-export type SearchResidentsSuspenseQueryHookResult = ReturnType<typeof useSearchResidentsSuspenseQuery>;
-export type SearchResidentsQueryResult = Apollo.QueryResult<SearchResidentsQuery, SearchResidentsQueryVariables>;
+export type SearchTaskCaregiversQuery = { __typename?: 'Query', caregiverList: Array<{ __typename?: 'AssignedToCaregiver', id: string, firstName: string, lastName: string }> };

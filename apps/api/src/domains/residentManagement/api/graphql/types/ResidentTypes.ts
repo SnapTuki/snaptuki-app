@@ -26,3 +26,39 @@ export class ResidentType {
   @Field(() => GraphQLDateTime) updatedAt!: Date;
 
 }
+
+@ObjectType()
+class ResidentAllergy {
+  @Field(() => String) id!: string;
+  @Field(() => String) name!: string;
+  @Field(() => String) reaction!: string;
+  @Field(() => String) severity!: string;
+  @Field(() => String, { nullable: true }) notes!: string | null;
+}
+
+@ObjectType()
+class ResidentMedication {
+  @Field(() => String) id!: string;
+  @Field(() => String) name!: string;
+  @Field(() => String) dosage!: string;
+  @Field(() => String) frequency!: string;
+  @Field(() => GraphQLDateTime) startDate!: Date;
+  @Field(() => GraphQLDateTime, { nullable: true }) endDate!: Date | null;
+  @Field(() => String, { nullable: true }) prescribedBy!: string | null;
+}
+
+@ObjectType()
+class ResidentContact {
+  @Field(() => String) id!: string;
+  @Field(() => String) name!: string;
+  @Field(() => String) relation!: string;
+  @Field(() => String) phone!: string;
+  @Field(() => String, { nullable: true }) email!: string | null;
+}
+
+@ObjectType()
+export class ResidentProfile extends ResidentType {
+  @Field(() => [ResidentAllergy]) allergies!: ResidentAllergy[];
+  @Field(() => [ResidentMedication]) medications!: ResidentMedication[];
+  @Field(() => [ResidentContact]) contacts!: ResidentContact[];
+}

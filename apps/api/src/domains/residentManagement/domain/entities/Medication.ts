@@ -41,13 +41,17 @@ export class Medication {
     endDate?: Date | null;
     prescribedBy?: string | null;
   }): Medication {
-    if (!props.id || !props.name || !props.dosage || !props.frequency) {
+    if (!props.id || !props.name?.trim() || !props.dosage?.trim() || !props.frequency?.trim()) {
       throw new Error("Medication requires id, name, dosage, and frequency");
     }
 
     const startDate = props.startDate ?? new Date();
 
-    // Preserve your excellent business logic
+    if (!Number.isFinite(+startDate) || (props.endDate && !Number.isFinite(+props.endDate))) {
+      throw new Error("Enter valid medication dates.");
+    }
+
+    // Validate the date range
     if (props.endDate && props.endDate < startDate) {
       throw new Error("Medication endDate cannot be before startDate");
     }

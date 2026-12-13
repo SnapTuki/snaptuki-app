@@ -150,6 +150,9 @@ model Resident {
   agency   CareHomeAgency @relation(fields: [agencyId], references: [id])
 
   
+  allergies         Allergy[]
+  medications       Medication[]
+  contacts          EmergencyContact[]
   tasks             CareTask[]                   @relation("ResidentAssignments")
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -209,4 +212,45 @@ model CareTaskChange {
 
   @@id([taskId, version])
   @@map("care_task_changes")
+}
+
+enum AllergySeverity {
+  MILD
+  MODERATE
+  SEVERE
+}
+
+model Allergy {
+  id         String @id
+  residentId String
+  resident   Resident @relation(fields: [residentId], references: [residentId], onDelete: Cascade)
+  name       String
+  reaction   String
+  severity   AllergySeverity
+  notes      String?
+  @@map("allergies")
+}
+
+model Medication {
+  id           String @id
+  residentId   String
+  resident     Resident @relation(fields: [residentId], references: [residentId], onDelete: Cascade)
+  name         String
+  dosage       String
+  frequency    String
+  startDate    DateTime @map("start_date")
+  endDate      DateTime? @map("end_date")
+  prescribedBy String? @map("prescribed_by")
+  @@map("medications")
+}
+
+model EmergencyContact {
+  id         String @id
+  residentId String
+  resident   Resident @relation(fields: [residentId], references: [residentId], onDelete: Cascade)
+  name       String
+  relation   String
+  phone      String
+  email      String?
+  @@map("emergency_contacts")
 }

@@ -37,7 +37,7 @@ export class AddResidentAllergyUseCase {
     }));
 
     // 4. Save the mutated aggregate back to the database
-    await this.repo.save(resident);
+    await this.repo.save(resident, "allergy");
 
     // 5. Safely return a plain data object to the presentation layer
     return { resident: ResidentMap.toDTO(resident) };

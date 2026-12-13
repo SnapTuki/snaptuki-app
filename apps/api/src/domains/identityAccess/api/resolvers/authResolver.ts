@@ -1,8 +1,9 @@
+import { agencyActor } from '../../../../lib/agencyAccess';
 import { Arg, Ctx, Mutation, Resolver } from 'type-graphql';
 import { AuthenticateInput } from '../inputs/authenticateInput';
 import { AuthResultGQL } from '../types/authGQL';
 import { RegisterUserInput } from '../inputs/registerUserInput';
-import { UserAuthData } from '../types/userAuthData';
+import { UserAuthData, UserRole } from '../types/userAuthData';
 
 // Import use-cases (application layer)
 import { AuthenticateUser } from '../../application/useCases/authenticateUser';
@@ -39,6 +40,8 @@ export class AuthResolver {
         @Ctx() ctx: GraphQLContext
     ): Promise<UserAuthData> {
         const { repo, hasher } = ctx.identityAccess;
+        const actor = agencyActor(ctx, true);
+        if (input.roles.includes(UserRole.SUPER_ADMIN)) throw new Error('Unsupported care team role.');
         const uc = new RegisterUser(repo, hasher);
 
         const { user } = await uc.execute({
@@ -47,9 +50,9 @@ export class AuthResolver {
             roles: input.roles,
             firstName: input.firstName,
             lastName: input.lastName,
-            agencyId: input.agencyId,
+            agencyId: actor.agencyID,
         });
 
-        return user as unknown as UserAuthData;
+        return { userId: user.id, roles: input.roles.length ? input.roles : [UserRole.COORDINATOR], agencyId: actor.agencyID };
     }
 }

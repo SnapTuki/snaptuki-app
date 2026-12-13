@@ -1,129 +1,73 @@
-// src/domains/residentManagement/api/graphql/resolvers/ResidentResolver.ts
-
-import { Resolver, Query, Mutation, Arg, Root, Ctx } from "type-graphql";
-import { ResidentType } from "../types/ResidentTypes";
-import {
-  RegisterResidentInput,
-  AddResidentAllergyInput,
-  AddResidentMedicationInput,
-  EmergencyContactInput,
-  UpdateResidentIdentityInput,
-} from "../inputs/ResidentInputs";
-
+import { Resolver, Query, Mutation, Arg, Ctx } from 'type-graphql';
+import { ResidentType, ResidentProfile } from '../types/ResidentTypes';
+import { RegisterResidentInput, AddResidentAllergyInput, AddResidentMedicationInput, EmergencyContactInput, UpdateResidentIdentityInput, UpdateResidentPlacementInput } from '../inputs/ResidentInputs';
 import { GraphQLContext } from '../../../../../lib/graphqlContext';
+import { agencyActor } from '../../../../../lib/agencyAccess';
+import { RegisterResidentUseCase } from '../../../application/useCases/RegisterResidentUseCase';
+import { AddResidentAllergyUseCase } from '../../../application/useCases/AddResidentAllergyUseCase';
+import { AddResidentMedicationUseCase } from '../../../application/useCases/AddResidentMedicationUseCase';
+import { DischargeResidentUseCase } from '../../../application/useCases/DischargeResidentUseCase';
+import { UpdateResidentIdentityUseCase } from '../../../application/useCases/UpdateResidentIdentityUseCase';
+import { UpdateResidentPlacementUseCase } from '../../../application/useCases/UpdateResidentPlacementUseCase';
+import { UpdateEmergencyContactsUseCase } from '../../../application/useCases/UpdateEmergencyContactsUseCase';
+import { ListResidentsUseCase } from '../../../application/useCases/ListResidentsUseCase';
+import { GetResidentProfileUseCase } from '../../../application/useCases/GetResidentProfileUseCase';
+import type { IResidentRepo } from '../../../application/interfaces/IResidentRepo';
 
-import { RegisterResidentUseCase } from "../../../../residentManagement/application/useCases/RegisterResidentUseCase";
-import { AddResidentAllergyUseCase } from "../../../../residentManagement/application/useCases/AddResidentAllergyUseCase";
-import { AddResidentMedicationUseCase } from "../../../../residentManagement/application/useCases/AddResidentMedicationUseCase";
-import { DischargeResidentUseCase } from "../../../application/useCases/DischargeResidentUseCase";
-import { UpdateResidentIdentityUseCase } from "../../../application/useCases/UpdateResidentIdentityUseCase";
-import { UpdateEmergencyContactsUseCase } from "../../../application/useCases/UpdateEmergencyContactsUseCase";
-import { ListResidentsUseCase } from "../../../application/useCases/ListResidentsUseCase";
-import { MobilityLevel } from "../../../domain/entities/Resident";
-import { GetResidentProfileUseCase } from "../../../application/useCases/GetResidentProfileUseCase";
-
+function writeResident(ctx: GraphQLContext, operation: (repo: IResidentRepo) => Promise<{ resident: ResidentType }>) {
+  const { agencyID } = agencyActor(ctx, true);
+  return ctx.residentManagement.write(agencyID, async repo => (await operation(repo)).resident);
+}
 
 @Resolver(() => ResidentType)
 export class ResidentResolver {
-
   @Query(() => [ResidentType])
-  async residentList(
-    @Ctx() ctx: GraphQLContext): Promise<ResidentType[]> {
-
-    const useCase = new ListResidentsUseCase(ctx.residentManagement.repo);
-    // The Use Case returns { residents: ResidentDTO[] }
-    const result = await useCase.execute();
-
-    console.log(result)
-
-    // Return the pre-mapped DTOs directly!
-    return result.residents; 
+  async residentList(@Ctx() ctx: GraphQLContext) {
+    const repo = ctx.residentManagement.forAgency(agencyActor(ctx).agencyID);
+    return (await new ListResidentsUseCase(repo).execute()).residents;
   }
 
-  @Query(() => ResidentType, { nullable: true })
-  async getResidentById(@Arg("residentId", () => String) residentId: string, @Ctx() ctx: GraphQLContext) {
-
-    const useCase = new GetResidentProfileUseCase(ctx.residentManagement.repo);
-    const resident = useCase.execute(residentId);
-    console.log("REsident Details from resolver: ", resident)
-    return resident;
+  @Query(() => ResidentProfile, { nullable: true })
+  getResidentById(@Arg('residentId', () => String) residentId: string, @Ctx() ctx: GraphQLContext) {
+    const repo = ctx.residentManagement.forAgency(agencyActor(ctx).agencyID);
+    return new GetResidentProfileUseCase(repo).execute(residentId);
   }
 
   @Mutation(() => ResidentType)
-  async registerResident(@Arg("input", () => RegisterResidentInput) input: RegisterResidentInput, @Ctx() ctx: GraphQLContext) {
-    const useCase = new RegisterResidentUseCase(ctx.residentManagement.repo);
-    
-    // Domain handles 'status' internally, and inputs map perfectly to Domain Enums now
-    const result = await useCase.execute({
-      agencyId: input.agencyId,
-      firstName: input.firstName,
-      lastName: input.lastName,
-      ssn: input.ssn,
-      birthDate: input.birthDate,
-      gender: input.gender, 
-      mobilityLevel: input.mobilityLevel,
-      room: input.room ?? null,
-    });
-
-    return result.resident;
+  registerResident(@Arg('input', () => RegisterResidentInput) input: RegisterResidentInput, @Ctx() ctx: GraphQLContext) {
+    const { agencyID } = agencyActor(ctx, true);
+    return writeResident(ctx, repo => new RegisterResidentUseCase(repo).execute({ ...input, agencyId: agencyID }));
   }
 
   @Mutation(() => ResidentType)
-  async dischargeResident(@Arg("id", () => String) id: string, @Ctx() ctx: GraphQLContext) {
-    const useCase = new DischargeResidentUseCase(ctx.residentManagement.repo);
-    const result = await useCase.execute(id);
-    return result.resident;
+  dischargeResident(@Arg('id', () => String) id: string, @Ctx() ctx: GraphQLContext) {
+    return writeResident(ctx, repo => new DischargeResidentUseCase(repo).execute(id));
   }
 
   @Mutation(() => ResidentType)
-  async addResidentAllergy(@Arg("input", () => AddResidentAllergyInput) input: AddResidentAllergyInput, @Ctx() ctx: GraphQLContext) {
-    const useCase = new AddResidentAllergyUseCase(ctx.residentManagement.repo);
-    const result = await useCase.execute({
-      residentId: input.residentId,
-      // 'id' is omitted; the Use Case generates it securely!
-      name: input.name,
-      reaction: input.reaction,
-      severity: input.severity,
-      notes: input.notes ?? null,
-    });
-    return result.resident;
+  updateResidentIdentity(@Arg('input', () => UpdateResidentIdentityInput) input: UpdateResidentIdentityInput, @Ctx() ctx: GraphQLContext) {
+    return writeResident(ctx, repo => new UpdateResidentIdentityUseCase(repo).execute(input));
   }
 
   @Mutation(() => ResidentType)
-  async addResidentMedication(@Arg("input", () => AddResidentMedicationInput) input: AddResidentMedicationInput, @Ctx() ctx: GraphQLContext) {
-    const useCase = new AddResidentMedicationUseCase(ctx.residentManagement.repo);
-    const result = await useCase.execute({
-      residentId: input.residentId,
-      // 'id' is omitted; the Use Case generates it securely!
-      name: input.name,
-      dosage: input.dosage,
-      frequency: input.frequency,
-      startDate: input.startDate.toISOString(), // Serialize Date object to string for the Use Case
-      endDate: input.endDate ? input.endDate.toISOString() : null,
-      prescribedBy: input.prescribedBy ?? null,
-    });
-    return result.resident;
+  updateResidentPlacement(@Arg('input', () => UpdateResidentPlacementInput) input: UpdateResidentPlacementInput, @Ctx() ctx: GraphQLContext) {
+    return writeResident(ctx, repo => new UpdateResidentPlacementUseCase(repo).execute({ ...input, id: input.residentId }));
   }
 
   @Mutation(() => ResidentType)
-  async updateResidentIdentity(
-    @Arg("input", () => UpdateResidentIdentityInput) input: UpdateResidentIdentityInput,
-    @Ctx() ctx: GraphQLContext
-  ) {
-    const useCase = new UpdateResidentIdentityUseCase(ctx.residentManagement.repo);
-    const result = await useCase.execute(input);
-    return result.resident;
+  addResidentAllergy(@Arg('input', () => AddResidentAllergyInput) input: AddResidentAllergyInput, @Ctx() ctx: GraphQLContext) {
+    return writeResident(ctx, repo => new AddResidentAllergyUseCase(repo).execute(input));
   }
 
   @Mutation(() => ResidentType)
-  async updateEmergencyContacts(
-    @Arg("residentId", () => String) residentId: string,
-    @Arg("contacts", () => [EmergencyContactInput]) contacts: EmergencyContactInput[],
-    @Ctx() ctx: GraphQLContext
-  ) {
-    const useCase = new UpdateEmergencyContactsUseCase(ctx.residentManagement.repo);
-    const result = await useCase.execute(residentId, contacts);
-    return result.resident;
+  addResidentMedication(@Arg('input', () => AddResidentMedicationInput) input: AddResidentMedicationInput, @Ctx() ctx: GraphQLContext) {
+    return writeResident(ctx, repo => new AddResidentMedicationUseCase(repo).execute({
+      ...input, startDate: input.startDate.toISOString(), endDate: input.endDate?.toISOString(),
+    }));
   }
 
+  @Mutation(() => ResidentType)
+  updateEmergencyContacts(@Arg('residentId', () => String) residentId: string, @Arg('contacts', () => [EmergencyContactInput]) contacts: EmergencyContactInput[], @Arg('expectedUpdatedAt', () => String, { nullable: true }) expectedUpdatedAt: string | undefined, @Ctx() ctx: GraphQLContext) {
+    return writeResident(ctx, repo => new UpdateEmergencyContactsUseCase(repo).execute(residentId, contacts, expectedUpdatedAt));
+  }
 }

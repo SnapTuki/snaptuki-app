@@ -1,7 +1,7 @@
 export type CurrentUser = {
   userId: string;
   roles: string[];
-  agencyID: number;
+  agencyID: number | null;
 } | null;
 
 export type IdentityAccessContainer = {
@@ -10,13 +10,8 @@ export type IdentityAccessContainer = {
   tokens: any;   // JwtTokenService
 };
 
-export type CaregiverManagementContainer = {
-  repo: any;
-}
-
-export type ResidentManagementContainer = {
-  repo: any
-}
+export type CaregiverManagementContainer = ReturnType<typeof import("../domains/staffManagement/infrastructure").createCaregiverManagementContainer>;
+export type ResidentManagementContainer = ReturnType<typeof import("../domains/residentManagement/infrastructure/prisma").createResidentManagementContainer>;
 
 export type CareTaskCoordinationContainer = ReturnType<typeof import("../domains/careTaskCoordination/infrastructure").createCareTaskCoordinationContainer>;
 

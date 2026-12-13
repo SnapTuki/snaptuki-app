@@ -30,7 +30,7 @@ export class UpdateResidentPlacementUseCase {
         });
 
         // 3. Persist the updated aggregate state
-        await this.repo.save(resident);
+        await this.repo.save(resident, "placement");
 
         // 4. Safely map and return the flat presentation payload
         return { resident: ResidentMap.toDTO(resident) };

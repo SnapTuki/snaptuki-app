@@ -31,11 +31,11 @@ export function DateTimePicker({ value, onChange, disabled = false }: DateTimePi
     }
   };
 
-  const controlClass = 'h-14 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 text-base font-semibold text-slate-900 outline-none transition-colors focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/10 disabled:cursor-not-allowed disabled:opacity-60';
+  const controlClass = 'h-10 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm font-medium text-slate-900 outline-none transition-colors focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-600/10 disabled:cursor-not-allowed disabled:opacity-60';
 
   return (
-    <section aria-label="Care schedule" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <section aria-label="Care schedule" >
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="flex min-w-0 items-center gap-3">
           <CalendarDays className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
           <input

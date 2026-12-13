@@ -20,6 +20,8 @@ export class SSN {
     return new SSN(ssn.toUpperCase());
   }
 
+  public static restore(value: string) { return new SSN(value); }
+
   public getValue(): string {
     return this.value;
   }

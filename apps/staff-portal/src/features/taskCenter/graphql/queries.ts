@@ -13,32 +13,31 @@ export interface TaskSummary {
 
 export interface TaskDetails extends TaskSummary {
   version: number;
-  description: string;
+  description: string | null;
   completionNote: string | null;
 }
 
 type TaskSchedule = { tasks: TaskSummary[] };
 
-export const GET_TODAY_CARE_TASKS:TypedDocumentNode<TaskSchedule> = gql`
-  query GetTodayCareTasks {
-    tasks: todayCareTasks {
-      id
-      title
-      priority
-      status
-      dueTime
-      assignedToCaregiver {
-        id
-        firstName
-        lastName
-      }
-      assignedToResident {
-        residentId
-        firstName
-        lastName
-      }
-    }
+const summaryFields = gql`
+  fragment ScheduleTask on CareTaskListItem {
+    id title priority status dueTime
+    assignedToCaregiver { id firstName lastName }
+    assignedToResident { residentId firstName lastName }
   }
+`;
+
+export const GET_TASK_SCHEDULE: TypedDocumentNode<{ today: TaskSummary[]; tomorrow: TaskSummary[] }> = gql`
+  query GetTaskSchedule {
+    today: todayCareTasks { ...ScheduleTask }
+    tomorrow: tomorrowCareTasks { ...ScheduleTask }
+  }
+  ${summaryFields}
+`;
+
+export const GET_TODAY_CARE_TASKS: TypedDocumentNode<TaskSchedule> = gql`
+  query GetTodayCareTasks { tasks: todayCareTasks { ...ScheduleTask } }
+  ${summaryFields}
 `;
 
 export const GET_CARE_TASK_DETAILS:TypedDocumentNode<{ careTaskDetails: TaskDetails | null }, { careTaskId: string }> = gql`
@@ -66,26 +65,9 @@ export const GET_CARE_TASK_DETAILS:TypedDocumentNode<{ careTaskDetails: TaskDeta
   }
 `;  
 
-export const GET_TOMORROW_CARE_TASKS:TypedDocumentNode<TaskSchedule> = gql`
-  query GetTomorrowCareTasks {
-    tasks: tomorrowCareTasks {
-      id
-      title
-      priority
-      status
-      dueTime
-      assignedToCaregiver {
-        id
-        firstName
-        lastName
-      }
-      assignedToResident {
-        residentId
-        firstName
-        lastName
-      } 
-    }
-  }
+export const GET_TOMORROW_CARE_TASKS: TypedDocumentNode<TaskSchedule> = gql`
+  query GetTomorrowCareTasks { tasks: tomorrowCareTasks { ...ScheduleTask } }
+  ${summaryFields}
 `;
 export const SEARCH_RESIDENTS:TypedDocumentNode<{ residentList: NonNullable<TaskSummary['assignedToResident']>[] }> = gql`
   query SearchResidents{

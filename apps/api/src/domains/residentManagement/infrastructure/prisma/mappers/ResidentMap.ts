@@ -19,25 +19,24 @@ export class ResidentMap {
   /**
    * 1. INFRASTRUCTURE -> DOMAIN (Read)
    */
-  static toDomain(row: PrismaResident | null): Resident | null {
-    if (!row) return null;
+  static metadata(row: PrismaResident): ResidentDTO {
 
     // Use the Rehydration Factory to load the aggregate safely
-    return Resident.restore({
+    return {
       residentId: row.residentId,
       agencyId: row.agencyId,
       mrn: row.mrn, // Restore expects the raw string, it creates the VO internally
       firstName: row.firstName,
       lastName: row.lastName,
       birthDate: row.birthDate,
-      ssn: row.ssn,
+
       gender: toDomainGender(row.gender),
       status: toDomainResidentStatus(row.status),
       mobilityLevel: toDomainMobilityLevel(row.mobilityLevel),
       room: row.room ?? null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-    });
+    };
   }
 
   /**
@@ -47,7 +46,8 @@ export class ResidentMap {
     // ONE call to get the entire un-encapsulated state of the Aggregate
     const state = resident.snapshot();
 
-    const persistenceData:any = {
+    if (state.gender === "UNSPECIFIED") throw new Error("Choose a supported gender.");
+    const persistenceData = {
       agencyId: state.agencyId,
       mrn: state.mrn,
       firstName: state.firstName,

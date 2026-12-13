@@ -42,3 +42,11 @@ export const REACTIVATE_CARE_TASK = gql`
     reactivateCareTask(input: $input) { id status }
   }
 `;
+
+export const ASSIGN_CARE_TASK: TypedDocumentNode<{ assignCareTask: { id: string } }, { input: { careTaskId: string; caregiverId: string } }> = gql`
+  mutation AssignTaskCaregiver($input: AssignCareTaskInput!) { assignCareTask(input: $input) { id } }
+`;
+
+export const RESCHEDULE_CARE_TASK: TypedDocumentNode<{ rescheduleCareTask: { id: string } }, { input: { careTaskId: string; newDueTime: string } }> = gql`
+  mutation RescheduleTask($input: RescheduleCareTaskInput!) { rescheduleCareTask(input: $input) { id } }
+`;

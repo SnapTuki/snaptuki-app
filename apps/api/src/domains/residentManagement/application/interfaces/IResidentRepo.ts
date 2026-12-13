@@ -1,10 +1,10 @@
-// src/domains/residentManagement/application/interfaces/IResidentRepo.ts
-import { Resident } from "../../domain/entities/Resident";
+import { Resident, MobilityLevel } from '../../domain/entities/Resident';
+import type { ResidentDTO } from '../dtos/ResidentDTO';
+
+export type ResidentChange = 'identity' | 'placement' | 'discharge' | 'allergy' | 'medication' | 'contacts';
 
 export interface IResidentRepo {
-  getById(id: string): any;
-  getByMRN(mrn: string): any;
-  list(params?: { take?: number; skip?: number; search?: string | null; status?: string | null; careLevel?: string | null }): any;
-  save(resident: Resident): Promise<void>;
-  delete(id: string): Promise<void>;
+  getById(id: string): Promise<Resident | null>;
+  list(params?: { search?: string | null; mobilityLevel?: MobilityLevel | null }): Promise<ResidentDTO[]>;
+  save(resident: Resident, change?: ResidentChange): Promise<void>;
 }

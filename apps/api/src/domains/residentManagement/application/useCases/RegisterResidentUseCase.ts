@@ -41,7 +41,7 @@ export class RegisterResidentUseCase {
     const residentId = crypto.randomUUID();
 
     // 2. Generate MRN numner
-    const generatedMrn = `MRN-${input.lastName.substring(0, 3).toUpperCase()}`;
+    const generatedMrn = `MRN-${residentId.toUpperCase()}`;
 
     
     // 3. Create the Aggregate Root
@@ -49,8 +49,8 @@ export class RegisterResidentUseCase {
       residentId,
       agencyId: input.agencyId,
       mrn: MedicalRecordNumber.create(generatedMrn),
-      firstName: input.firstName,
-      lastName: input.lastName,
+      firstName: input.firstName.trim(),
+      lastName: input.lastName.trim(),
       ssn: SSN.create(input.ssn),
       birthDate: new Date(input.birthDate),
       gender: input.gender,
