@@ -7,7 +7,7 @@ export class CompleteCareTask {
 
     async execute(
         command: { careTaskId: string, completionNote?: string },
-    ): Promise<{ careTaskId: string, completionNote?:string }> {
+    ) {
         const careTask = await this.careTaskRepository.findById(command.careTaskId);
 
         if (!careTask) {
@@ -16,8 +16,6 @@ export class CompleteCareTask {
 
         careTask.completeCareTask(command.completionNote);
 
-        await this.careTaskRepository.save(careTask);
-
-        return {careTaskId: command.careTaskId, completionNote: command.completionNote}
+        return this.careTaskRepository.save(careTask);
     }
 }

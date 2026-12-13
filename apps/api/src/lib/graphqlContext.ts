@@ -18,9 +18,7 @@ export type ResidentManagementContainer = {
   repo: any
 }
 
-export type CareTaskCoordinationContainer = {
-  repo: any
-}
+export type CareTaskCoordinationContainer = ReturnType<typeof import("../domains/careTaskCoordination/infrastructure").createCareTaskCoordinationContainer>;
 
 
 export type GraphQLContext = {

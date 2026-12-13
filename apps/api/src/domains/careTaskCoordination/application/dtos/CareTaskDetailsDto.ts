@@ -1,6 +1,7 @@
 export type CareTaskPriorityDto = "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
-export type CareTaskStatusDto = "PLANNED" | "ASSIGNED" | "COMPLETED" | "UNABLE_TO_COMPLETE" | "NEED_ASSISTANCE" | "OVERDUE" | "MISSED" | "CANCELLED";
+export type CareTaskStatusDto = "IN_PROGRESS" | "PLANNED" | "ASSIGNED" | "COMPLETED" | "UNABLE_TO_COMPLETE" | "NEED_ASSISTANCE" | "OVERDUE" | "MISSED" | "CANCELLED";
 export interface CareTaskDetailsDTO {
+    version: number;
     id: string;
     title: string;
     description: string;

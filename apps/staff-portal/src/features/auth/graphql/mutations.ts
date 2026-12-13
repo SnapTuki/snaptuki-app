@@ -7,6 +7,7 @@ export const AUTHENTICATE_USER: TypedDocumentNode<Mutation> = gql`
     authenticateUser(input: { email: $email, password: $password }) {
       token
       user {
+        roles
         userId
         agencyId
       }

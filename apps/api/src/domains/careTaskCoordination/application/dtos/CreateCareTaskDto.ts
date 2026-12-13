@@ -5,6 +5,5 @@ export interface NewCareTaskInput {
     priority: string;
     status: string;
     assignedToResidentId: string;
-    assignedToCaregiverId: string|null;
+    assignedToCaregiverId: string;
 }
-

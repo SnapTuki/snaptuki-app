@@ -1,6 +1,7 @@
 import { registerEnumType } from "type-graphql";
 
 export enum CareTaskStatusGraphQL {
+  IN_PROGRESS = "IN_PROGRESS",
   PLANNED = "PLANNED",
   ASSIGNED = "ASSIGNED",
   COMPLETED = "COMPLETED",

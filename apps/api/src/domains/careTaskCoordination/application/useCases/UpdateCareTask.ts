@@ -1,37 +1,28 @@
 import { ICareTaskRepository } from "../interfaces/ICareTaskRepository";
-import { CareTaskDetailsDTO } from "../dtos/CareTaskDetailsDto";
 import { CareTaskTitle } from "../../domain/valueObjects/CareTaskTitle";
 import { CareTaskDescription } from "../../domain/valueObjects/CareTaskDescription";
+import { CareTaskPriority } from "../../domain/valueObjects/CareTaskPriority";
 
-interface UpdateCareTaskCommand {
+export interface UpdateCareTaskCommand {
   careTaskId: string;
-  title: string;
-  description: string;
+  expectedVersion: number;
+  title?: string;
+  description?: string;
+  priority: string;
 }
 
 export class UpdateCareTask {
-  constructor(
-    private readonly careTaskRepository: ICareTaskRepository,
-  ) {}
+  constructor(private readonly repo: ICareTaskRepository) {}
 
-  async execute(command: UpdateCareTaskCommand): Promise<Partial<CareTaskDetailsDTO>> {
-
-    const careTask = await this.careTaskRepository.findById(command.careTaskId);
-
-    if (!careTask) {
-      throw new Error(
-        `CareTask with ID ${command.careTaskId} was not found`,
-      );
-    }
-
-    careTask.updateCareTaskDetails(CareTaskTitle.create(command.title), CareTaskDescription.create(command.description))
-
-    await this.careTaskRepository.save(careTask);
-
-    return {
-        id: command.careTaskId,
-        title: command.title,
-        description: command.description
-    };
+  async execute(command: UpdateCareTaskCommand) {
+    const task = await this.repo.findById(command.careTaskId);
+    if (!task) throw new Error("Care task unavailable.");
+    task.assertVersion(command.expectedVersion);
+    task.amend({
+      title: command.title === undefined ? undefined : CareTaskTitle.create(command.title),
+      description: command.description === undefined ? undefined : CareTaskDescription.create(command.description),
+      priority: CareTaskPriority.create(command.priority),
+    });
+    return this.repo.save(task, "AMENDED");
   }
 }

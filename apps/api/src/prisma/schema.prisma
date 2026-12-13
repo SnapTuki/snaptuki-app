@@ -166,6 +166,8 @@ model Resident {
 
 model CareTask {
   id         String        @id
+  version    Int           @default(0)
+  changes    CareTaskChange[]
   title      String
  
   residentId String   @map("resident_id")
@@ -193,4 +195,18 @@ model CareTask {
   @@index([residentId])
   @@index([status])
   @@map("care_tasks")
+}
+
+model CareTaskChange {
+  taskId    String   @map("task_id")
+  task      CareTask @relation(fields: [taskId], references: [id])
+  version   Int
+  actorId   String   @map("actor_id")
+  action    String
+  before    Json
+  after     Json
+  changedAt DateTime @default(now()) @map("changed_at")
+
+  @@id([taskId, version])
+  @@map("care_task_changes")
 }

@@ -14,7 +14,7 @@ export class RescheduleCareTask {
 
   async execute(
     command: RescheduleCareTaskCommand,
-  ): Promise<{careTaskId: string, dueTime: Date}> {
+  ) {
     const careTask = await this.careTaskRepository.findById(
       command.careTaskId,
     );
@@ -27,8 +27,6 @@ export class RescheduleCareTask {
         newScheduel: DueTime.create(command.newDueTime)
     });
 
-    await this.careTaskRepository.save(careTask);
-
-    return {careTaskId: command.careTaskId, dueTime: command.newDueTime};
+    return this.careTaskRepository.save(careTask);
   }
 }

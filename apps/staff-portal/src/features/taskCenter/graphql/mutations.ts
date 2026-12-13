@@ -36,3 +36,9 @@ export const CANCEL_CARE_TASK: TypedDocumentNode<Mutation> = gql`
   }
 `;
 
+
+export const REACTIVATE_CARE_TASK = gql`
+  mutation ReactivateCareTask($input: ReactivateCareTaskInput!) {
+    reactivateCareTask(input: $input) { id status }
+  }
+`;

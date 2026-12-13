@@ -13,7 +13,7 @@ const httpLink = new HttpLink({
 });
 
 // Create an Auth Link to inject the token from react-auth-kit into every GraphQL request
-const authLink = new SetContextLink((prevContext, _) => {
+const authLink = new SetContextLink((prevContext) => {
   // react-auth-kit saves the token in a cookie with the name we defined in store.ts
   const token = Cookies.get('_snaptuki_auth');
   
@@ -47,6 +47,6 @@ const authLink = new SetContextLink((prevContext, _) => {
  });
 
 export const client = new ApolloClient({
-  link: ApolloLink.from([httpLink, authLink, errorLink]),
+  link: ApolloLink.from([errorLink, authLink, httpLink]),
   cache: new InMemoryCache(),
 });

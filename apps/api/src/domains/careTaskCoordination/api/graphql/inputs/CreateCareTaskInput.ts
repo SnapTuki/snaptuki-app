@@ -12,8 +12,8 @@ export class CreateCareTaskInput {
   @Field(() => ID)
   residentId!: string;
 
-  @Field(() => ID, { nullable: true })
-  caregiverId!: string | null;
+  @Field(() => ID)
+  caregiverId!: string;
 
   @Field(() => String)
   dueTime!: string;

@@ -8,7 +8,7 @@ export class CancelCareTask {
 
   async execute(
     command: {careTaskId: string},
-  ): Promise<{careTaskId: string}> {
+  ) {
     const careTask = await this.careTaskRepository.findById(
       command.careTaskId,
     );
@@ -19,8 +19,6 @@ export class CancelCareTask {
 
     careTask.cancelCareTask();
 
-    await this.careTaskRepository.save(careTask);
-
-    return {careTaskId: command.careTaskId};
+    return this.careTaskRepository.save(careTask);
   }
 }

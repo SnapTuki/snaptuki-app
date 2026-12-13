@@ -1,10 +1,27 @@
 import { gql } from '@apollo/client';
 import type { TypedDocumentNode } from '@apollo/client';
-import type { Query } from '../../../lib/graphql/generated';
 
-export const GET_TODAY_CARE_TASKS:TypedDocumentNode<Query> = gql`
+export interface TaskSummary {
+  id: string;
+  title: string;
+  priority: string;
+  status: string;
+  dueTime: string;
+  assignedToResident: { residentId: string; firstName: string; lastName: string } | null;
+  assignedToCaregiver: { id: string; firstName: string; lastName: string } | null;
+}
+
+export interface TaskDetails extends TaskSummary {
+  version: number;
+  description: string;
+  completionNote: string | null;
+}
+
+type TaskSchedule = { tasks: TaskSummary[] };
+
+export const GET_TODAY_CARE_TASKS:TypedDocumentNode<TaskSchedule> = gql`
   query GetTodayCareTasks {
-    todayCareTasks {
+    tasks: todayCareTasks {
       id
       title
       priority
@@ -16,6 +33,7 @@ export const GET_TODAY_CARE_TASKS:TypedDocumentNode<Query> = gql`
         lastName
       }
       assignedToResident {
+        residentId
         firstName
         lastName
       }
@@ -23,12 +41,13 @@ export const GET_TODAY_CARE_TASKS:TypedDocumentNode<Query> = gql`
   }
 `;
 
-export const GET_CARE_TASK_DETAILS:TypedDocumentNode<Query> = gql`
+export const GET_CARE_TASK_DETAILS:TypedDocumentNode<{ careTaskDetails: TaskDetails | null }, { careTaskId: string }> = gql`
   query GetCareTaskDetails($careTaskId: String!) {
     careTaskDetails(careTaskId: $careTaskId) {
       id
       title
       description
+      version
       priority
       status
       dueTime
@@ -47,9 +66,9 @@ export const GET_CARE_TASK_DETAILS:TypedDocumentNode<Query> = gql`
   }
 `;  
 
-export const GET_TOMORROW_CARE_TASKS:TypedDocumentNode<Query> = gql`
+export const GET_TOMORROW_CARE_TASKS:TypedDocumentNode<TaskSchedule> = gql`
   query GetTomorrowCareTasks {
-    tomorrowCareTasks {
+    tasks: tomorrowCareTasks {
       id
       title
       priority
@@ -68,9 +87,9 @@ export const GET_TOMORROW_CARE_TASKS:TypedDocumentNode<Query> = gql`
     }
   }
 `;
-export const SEARCH_RESIDENTS:TypedDocumentNode<Query> = gql`
+export const SEARCH_RESIDENTS:TypedDocumentNode<{ residentList: NonNullable<TaskSummary['assignedToResident']>[] }> = gql`
   query SearchResidents{
-    residentList {
+    residentList: careTaskResidents {
       residentId
       firstName
       lastName
@@ -78,13 +97,12 @@ export const SEARCH_RESIDENTS:TypedDocumentNode<Query> = gql`
   }
 `;
 
-export const SEARCH_CAREGIVERS:TypedDocumentNode<Query> = gql`
-  query SearchCaregivers($search: String) {
-    caregiverList(search: $search) {
+export const SEARCH_CAREGIVERS:TypedDocumentNode<{ caregiverList: NonNullable<TaskSummary['assignedToCaregiver']>[] }, { search: string }> = gql`
+  query SearchTaskCaregivers($search: String!) {
+    caregiverList: careTaskCaregivers(search: $search) {
       id
       firstName
       lastName
     }
   }
 `;
-

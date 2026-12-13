@@ -1,6 +1,7 @@
 import {CareTaskNotes} from '../types/CareTaskNotes';
 
 export type CareTaskSnapshot = Readonly<{
+    version?: number;
     id: string;
     title: string;
     description: string;

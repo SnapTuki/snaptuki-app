@@ -1,4 +1,4 @@
-import { Field, ID, InputType } from "type-graphql";
+import { Field, ID, Int, InputType } from "type-graphql";
 import { CareTaskPriorityGraphQL } from "../enums/CareTaskPriorityGraphQL";
 import { GraphQLDateTime } from "graphql-scalars";
 @InputType()
@@ -13,6 +13,9 @@ export class AssignCareTaskInput {
 
 @InputType()
 export class ChangeCareTaskPriorityInput {
+  @Field(() => Int)
+  expectedVersion!: number;
+
   @Field(() => ID)
   careTaskId!: string;
 

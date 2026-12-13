@@ -15,6 +15,10 @@ it("marks only unfinished eligible tasks strictly past due, once", async () => {
       agency: { create: { name: "Scheduler test" } },
     },
   });
+  const caregiver = await prisma.staff.create({
+    data: { id: randomUUID(), role: "NURSE", email: randomUUID() + "@example.test",
+      firstName: "Test", lastName: "Caregiver", phone: "", hireDate: past, employmentType: "FULL_TIME" },
+  });
   const cases = [
     { status: "PLANNED", dueAt: past, expected: "OVERDUE" },
     { status: "ASSIGNED", dueAt: past, expected: "OVERDUE" },
@@ -29,7 +33,7 @@ it("marks only unfinished eligible tasks strictly past due, once", async () => {
   try {
     await prisma.careTask.createMany({
       data: cases.map(({ expected, ...task }) => ({
-        ...task, title: "Test task", description: "Test instructions",
+        ...task, assignedStaffId: caregiver.id, title: "Test task", description: "Test instructions",
         residentId: resident.residentId, priority: "NORMAL",
       })),
     });
@@ -42,6 +46,7 @@ it("marks only unfinished eligible tasks strictly past due, once", async () => {
     );
   } finally {
     await prisma.careTask.deleteMany({ where: { residentId: resident.residentId } });
+    await prisma.staff.delete({ where: { id: caregiver.id } });
     await prisma.resident.delete({ where: { residentId: resident.residentId } });
     await prisma.careHomeAgency.delete({ where: { id: resident.agencyId } });
   }

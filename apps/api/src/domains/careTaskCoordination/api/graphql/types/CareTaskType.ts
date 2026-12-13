@@ -1,10 +1,13 @@
-import { Field, ID, ObjectType } from "type-graphql";
+import { Field, ID, Int, ObjectType } from "type-graphql";
 import { CareTaskPriorityGraphQL } from "../enums/CareTaskPriorityGraphQL";
 import { CareTaskStatusGraphQL } from "../enums/CareTaskStatusGraphQL";
 import {GraphQLDateTime} from "graphql-scalars";
 
 @ObjectType("CareTask")
 export class CareTaskType {
+  @Field(() => Int)
+  version!: number;
+
   @Field(() => ID)
   id!: string;
 
@@ -38,6 +41,9 @@ export class CareTaskType {
 
 @ObjectType("CareTaskDetails")
 export class CareTaskDetailsType {
+  @Field(() => Int)
+  version!: number;
+
   @Field(() => ID)
   id!: string;
 
@@ -113,4 +119,3 @@ export class AssignedToResidentType {
   @Field(() => String)
   lastName!: string;
 }
-

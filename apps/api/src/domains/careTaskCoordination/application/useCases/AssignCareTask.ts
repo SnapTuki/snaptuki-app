@@ -8,7 +8,7 @@ export class AssignCareTask {
 
   async execute(
     command: {caregiverId: string, careTaskId: string},
-  ): Promise<{careTaskId: string, caregiverId: string}> {
+  ) {
     const careTask = await this.careTaskRepository.findById(
       command.careTaskId,
     );
@@ -18,8 +18,6 @@ export class AssignCareTask {
     }
 
     careTask.assignToCaregiver(command.caregiverId);
-    await this.careTaskRepository.save(careTask);
-
-    return {careTaskId: careTask.getId(), caregiverId: command.caregiverId};
+    return this.careTaskRepository.save(careTask);
   }
 }

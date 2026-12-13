@@ -1,6 +1,7 @@
 import { CareTask } from '../../domain/entities/CareTask';
 import {CareTask as PrismaCareTask} from '../../../../generated/prisma/';
 export interface CareTaskPersistenceSnapshot {
+    version?: number;
     id: string;
     title: string;
     description: string;
@@ -21,6 +22,7 @@ export class CareTaskMapper {
 
         return {
             id: snapshot.id,
+            version: snapshot.version,
             title: snapshot.title,
             description: snapshot.description,
             dueTime: snapshot.dueTime,
@@ -37,6 +39,7 @@ export class CareTaskMapper {
     public static toDomain(raw: PrismaCareTask): CareTask {
         const snapshot: CareTaskPersistenceSnapshot = {
             id: raw.id,
+            version: raw.version,
             title: raw.title,
             description: raw.description,
             dueTime: raw.dueAt,

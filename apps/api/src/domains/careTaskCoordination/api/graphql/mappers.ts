@@ -38,6 +38,7 @@ export class CareTaskStatusGraphQLMapper {
 
     static toGraphQL(status: string): CareTaskStatusGraphQL {
         switch (status) {
+            case "IN_PROGRESS": return CareTaskStatusGraphQL.IN_PROGRESS;
             case "PLANNED":
                 
                 return CareTaskStatusGraphQL.PLANNED;
@@ -71,6 +72,7 @@ export class CareTaskStatusGraphQLMapper {
 
     static fromGraphQL(status: string): string {
        switch (status) {
+            case CareTaskStatusGraphQL.IN_PROGRESS: return "IN_PROGRESS";
             case CareTaskStatusGraphQL.PLANNED:
                 return "PLANNED";
 
@@ -99,6 +101,4 @@ export class CareTaskStatusGraphQLMapper {
                 throw new Error(`Unsupported CareTask status: ${status}`);
         }
     }
-} 
-
-
+}

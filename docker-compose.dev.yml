@@ -8,6 +8,7 @@ services:
       # target: deps 
     ports:
       - "4000:4000"
+      - "5555:5555" #prisma studio port
     volumes:
       - type: bind
         source: ./apps/api/

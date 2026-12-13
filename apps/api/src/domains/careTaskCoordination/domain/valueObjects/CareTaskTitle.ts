@@ -8,7 +8,7 @@ export class CareTaskTitle {
 
     private static validateTitle(title: string): void {
         // Implement your validation logic here
-        if(title.length === 0) {
+        if(!title.trim()) {
             throw new Error("Title cannot be empty");
         }
         if(title.length > 100) {

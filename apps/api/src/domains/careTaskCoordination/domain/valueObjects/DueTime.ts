@@ -6,9 +6,13 @@ export class DueTime {
         return new DueTime(dueTime);
     }
 
+    public static fromStored(dueTime: Date): DueTime {
+        return new DueTime(dueTime);
+    }
+
     private static validateDueTime(dueTime: Date): void {
         // Implement your validation logic here
-        if (dueTime.getTime() < Date.now()) {
+        if (!Number.isFinite(dueTime.getTime()) || dueTime.getTime() <= Date.now()) {
             throw new Error("Due time cannot be in the past");
         }
     }
